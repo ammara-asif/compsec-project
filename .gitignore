@@ -1,0 +1,8 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+results/raw/
+*.log
+testbed/openappsec/advanced-model/*.tgz
+testbed/openappsec/advanced-model/

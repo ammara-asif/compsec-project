@@ -1,0 +1,60 @@
+# open-appsec declarative local policy (v1beta1), standalone / no SaaS account.
+# Operating-point knob for RQ3: practices[].web-attacks.minimum-confidence
+#   medium | high (vendor default) | critical   <- only 3 discrete settings
+policies:
+  default:
+    mode: prevent-learn
+    practices:
+      - webapp-default-practice
+    triggers:
+      - appsec-default-log-trigger
+    custom-response: appsec-default-web-user-response
+  specific-rules: []
+
+practices:
+  - name: webapp-default-practice
+    web-attacks:
+      override-mode: as-top-level
+      minimum-confidence: high
+      max-body-size-kb: 1000000
+      max-header-size-bytes: 102400
+      max-object-depth: 40
+      max-url-size-bytes: 32768
+    openapi-schema-validation:
+      override-mode: inactive
+      files: []
+    snort-signatures:
+      override-mode: inactive
+      files: []
+    anti-bot:
+      override-mode: inactive
+      injected-URIs: []
+      validated-URIs: []
+
+custom-responses:
+  - name: appsec-default-web-user-response
+    mode: response-code-only
+    http-response-code: 403
+
+logtriggers:
+  - name: appsec-default-log-trigger
+    access-control-logging:
+      allow-events: false
+      drop-events: true
+    additional-suspicious-events-logging:
+      enabled: true
+      minimum-severity: high
+      response-body: false
+    appsec-logging:
+      all-web-requests: false
+      detect-events: true
+      prevent-events: true
+    extended-logging:
+      http-headers: false
+      request-body: false
+      url-path: true
+      url-query: true
+    log-destination:
+      cloud: false
+      stdout:
+        format: json

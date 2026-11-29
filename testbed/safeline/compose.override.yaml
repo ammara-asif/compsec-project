@@ -1,0 +1,65 @@
+# Local deltas on top of the OFFICIAL SafeLine 9.4.7 compose file (docker-compose.yaml,
+# vendored verbatim from https://waf.chaitin.com/release/latest/compose.yaml).
+# Detection logic is untouched; only plumbing changes, for Docker Desktop on Windows:
+#   1. Host bind mounts -> named volumes (Windows bind mounts break postgres perms/sockets).
+#   2. tengine: host networking -> bridge on safeline-ce + wafnet, publishing :8004,
+#      so it can reach the shared `backend` container exactly like the other engines.
+#   3. tengine: drop the /etc/resolv.conf mount so Docker DNS can resolve `backend`.
+# Run with:  docker compose -f docker-compose.yaml -f compose.override.yaml up -d
+
+networks:
+  wafnet:
+    external: true
+
+services:
+  postgres:
+    volumes: !override
+      - sl-pg:/var/lib/postgresql/data
+  mgt:
+    volumes: !override
+      - sl-mgt:/app/data
+      - sl-nginx-logs:/app/log/nginx
+      - sl-sock:/app/sock
+      - sl-run:/app/run
+  detect:
+    volumes: !override
+      - sl-detector:/resources/detector
+      - sl-detector-logs:/logs/detector
+  tengine:
+    network_mode: !reset null
+    networks:
+      safeline-ce:
+        ipv4_address: ${SUBNET_PREFIX}.3
+      wafnet: {}
+    ports:
+      - "8004:8004"
+    volumes: !override
+      - /dev/null:/etc/ld.so.preload:ro
+      - sl-nginx:/etc/nginx
+      - sl-detector:/resources/detector:ro
+      - sl-chaos:/resources/chaos
+      - sl-nginx-logs:/var/log/nginx
+      - sl-cache:/usr/local/nginx/cache
+      - sl-sock:/app/sock
+  luigi:
+    volumes: !override
+      - sl-luigi:/app/data
+  fvm:
+    volumes: !override []
+  chaos:
+    volumes: !override
+      - sl-sock:/app/sock
+      - sl-chaos:/app/chaos
+
+volumes:
+  sl-pg:
+  sl-mgt:
+  sl-nginx-logs:
+  sl-sock:
+  sl-run:
+  sl-detector:
+  sl-detector-logs:
+  sl-nginx:
+  sl-chaos:
+  sl-cache:
+  sl-luigi:

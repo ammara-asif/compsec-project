@@ -1,0 +1,80 @@
+# WAF bake-off testbed: every engine is a reverse proxy in front of the SAME backend.
+#   8001 ModSecurity + CRS   8002 Coraza + CRS   8003 NAXSI   8004 SafeLine (separate
+#   compose project, see safeline/)   8005 open-appsec
+# All versions are pinned; see docs/versions.md. Do not use floating tags.
+name: wafbench
+
+networks:
+  wafnet:
+    name: wafnet          # SafeLine's tengine joins this network to reach the backend
+
+services:
+  backend:
+    image: nginx:1.30.8-alpine
+    volumes:
+      - ./backend/default.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [wafnet]
+
+  modsec:
+    image: owasp/modsecurity-crs:4.25.2-nginx-202611280911-lts
+    environment:
+      BACKEND: http://backend:80
+      PORT: "8080"
+      # --- operating-point knobs (RQ3) ---
+      PARANOIA: "1"
+      BLOCKING_PARANOIA: "1"
+      ANOMALY_INBOUND: "5"
+      ANOMALY_OUTBOUND: "4"
+      MODSEC_RULE_ENGINE: "On"
+    ports: ["8001:8080"]
+    depends_on: [backend]
+    networks: [wafnet]
+
+  coraza:
+    image: ghcr.io/coreruleset/coraza-crs:4.25.2-caddy-alpine-202611131211
+    environment:
+      BACKEND: backend:80
+      PORT: "8080"
+      # --- operating-point knobs (RQ3) --- keep identical to modsec
+      PARANOIA: "1"
+      BLOCKING_PARANOIA: "1"
+      ANOMALY_INBOUND: "5"
+      ANOMALY_OUTBOUND: "4"
+      CORAZA_RULE_ENGINE: "On"
+    ports: ["8002:8080"]
+    depends_on: [backend]
+    networks: [wafnet]
+
+  naxsi:
+    build:
+      context: ./naxsi
+      args:
+        NAXSI_VERSION: "1.7"
+    image: wafbench/naxsi:1.7-bookworm
+    environment:
+      NAXSI_THRESHOLD: "8"          # operating-point knob (RQ3)
+    ports: ["8003:80"]
+    depends_on: [backend]
+    networks: [wafnet]
+
+  openappsec:
+    image: ghcr.io/openappsec/agent-unified:1.1.37
+    command: /cp-nano-agent
+    ipc: host
+    environment:
+      autoPolicyLoad: "true"        # re-applies local_policy.yaml on change
+      AGENT_TOKEN: ""               # empty = standalone, no SaaS account
+    volumes:
+      - ./openappsec/localconfig:/ext/appsec
+      - ./openappsec/nginx:/etc/nginx/conf.d
+      - openappsec-conf:/etc/cp/conf
+      - openappsec-data:/etc/cp/data
+      - openappsec-logs:/var/log/nano_agent
+    ports: ["8005:80"]
+    depends_on: [backend]
+    networks: [wafnet]
+
+volumes:
+  openappsec-conf:
+  openappsec-data:
+  openappsec-logs:
