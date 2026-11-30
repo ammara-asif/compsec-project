@@ -30,17 +30,69 @@ all community or open-source editions, self-hosted, no cloud services.
 As defined in `definitions.md`. The primary metrics are **detection rate** and **FPR**.
 FDR, precision and accuracy appear only in the RQ1 reconciliation analysis.
 
-## Datasets (Person B to complete before freeze)
+## Datasets
+
+Sources and licenses below were verified on 2026-11-29 (see "Sourcing and licensing notes").
+Planned sizes are targets; the actual frozen counts are recorded in the dataset manifest and
+may differ. Sizes are chosen so SQLi and XSS stay balanced and per-class reportable, benign
+deliberately outnumbers attack (to make the RQ1 class-imbalance point), and each benign source
+is large enough that a 1% FPR is still measurable on the 50% test split (see §4 leakage control).
 
 | Pile | Source | License | Planned size | Notes |
 |---|---|---|---|---|
-| Attack, SQLi | _e.g. SecLists / payloadbox / WAF-A-MoLE_ | | | |
-| Attack, XSS | _e.g. SecLists / payloadbox_ | | | |
-| Benign source 1 | _e.g. CSIC 2010 normal traffic_ | | | |
-| Benign source 2 | hand-authored "trigger-ish" legitimate requests | own | | O'Brien, "select", code snippets… |
-| Benign source 3 | _second public set for cross-checking_ | | | |
+| Attack, SQLi | `danielmiessler/SecLists` (`Fuzzing/Databases/SQLi`) + `payload-box/sql-injection-payload-list` | MIT / MIT | ~1,500 | Both MIT. Optional cross-check pile from `zangobot/wafamole_dataset` (`attacks.sql`), used only if needed and cited, not redistributed. |
+| Attack, XSS | `danielmiessler/SecLists` (`Fuzzing/XSS`) | MIT | ~1,500 | MIT-clean primary. `payload-box/xss-payload-list` is **not** used as it carries no license (see notes). |
+| Benign source 1 | CSIC 2010 HTTP dataset — normal-traffic portion | no formal license; public research dataset | ~5,000 | Workhorse benign set. Cite the CSIC Information Security Institute; raw data not redistributed (manifest + hash only). |
+| Benign source 2 | hand-authored "trigger-ish" legitimate requests | own (released CC0) | ~400 | The discriminating set: O'Brien in a name field, "select"/"script" in comments, "DROP TABLE explained" searches, SQL in a code-snippet field, etc. |
+| Benign source 3 | NASA-HTTP real web-server access logs (Internet Traffic Archive) | public / freely available | ~3,000 | Real, independent traffic for cross-checking. Mostly plain GET requests → establishes a low-FPR baseline unrelated to the other two sources. |
 
-Traffic files are frozen, with a SHA-256 hash recorded, **before** any RQ3 tuning.
+**Target totals (planned):** ~3,000 attack, ~8,400 benign.
+
+### Sourcing and licensing notes
+
+- **License verification (2026-11-29, GitHub license API):** `SecLists` = MIT;
+  `payload-box/sql-injection-payload-list` = MIT (org name is `payload-box`, hyphenated);
+  `payload-box/xss-payload-list` = **no LICENSE file**, so it is excluded and SecLists XSS is
+  used instead. `zangobot/wafamole_dataset` has **no license** but its README requests citation
+  of the WAF-A-MoLE paper (Demetrio et al., 2020); it is therefore optional, cited, and not
+  redistributed. CSIC 2010 has no formal license and is publicly distributed for testing
+  web-attack protection systems; we cite the CSIC Information Security Institute.
+- **Redistribution policy:** we publish the dataset **manifest** (id, source, class, attack_type,
+  method, path, headers, body, notes — per plan Phase 2) and its **SHA-256 hash**, plus our own
+  hand-authored benign set (CC0) and the harness. We do **not** redistribute the raw
+  third-party corpora whose licenses do not permit it; others reproduce by fetching the cited
+  sources and verifying the recorded hash (same policy as the open-appsec model in `versions.md`).
+### Dataset handling (decided in advance)
+
+These rules are fixed before building the traffic so the choices can't be reverse-engineered
+from the results.
+
+1. **Redistribution.** For any source whose licence does not permit redistribution (CSIC 2010,
+   and WAF-A-MoLE if used), we publish a **fetch script plus the SHA-256 checksum** of what it
+   should produce, not the raw data. MIT sources (SecLists, payload-box SQLi) and our own CC0
+   benign set are published directly. The frozen manifest is published either way.
+2. **Deduplication.** Payload lists overlap heavily, so each pile is de-duplicated (exact-match
+   after whitespace normalisation) **within and across sources**. Pre- and post-dedup counts are
+   recorded per source in the manifest; a payload kept once is tagged with all sources it came from.
+3. **Malformed-attack validation.** A random sample of **n = 200** attack requests (~100 SQLi,
+   ~100 XSS; fixed seed) is spot-checked by hand for being well-formed, exploitable-shaped
+   payloads. The validated fraction and the sampling seed are reported. If the valid fraction is
+   low (<90%), we widen the check and note it as a data-quality finding.
+4. **CRS-overlap check (bias control).** Some public payloads already appear in CRS's own
+   regression/test corpus, which would flatter ModSecurity and Coraza. We measure the overlap
+   between our attack pile and the CRS test payloads (exact and normalised match) and report the
+   overlapping fraction. Any residual overlap is stated as a limitation; we do **not** silently
+   remove it after seeing per-engine results.
+5. **Class balance.** Final attack and benign counts (pooled and per source) are reported openly.
+   The imbalance is an RQ1 point, so it is shown, never hidden behind a single "accuracy" number.
+6. **Split feasibility.** Each benign source must survive the 50/50 tune/test split (§4) with
+   enough requests for a meaningful per-source FPR. The hand-authored "trigger-ish" set is the
+   smallest (~400 → ~200 per half); its per-source FPR is reported with a Wilson interval and is
+   expected to be wide, and the set is grown toward ~600–800 if authoring time allows. Pooled FPR
+   (the matched target) rests on the two larger sources.
+
+**Validation (plan Phase 2.3)** is item 3 above. Traffic files are frozen, with a SHA-256 hash
+recorded, **before** any RQ3 tuning.
 
 ## Procedure
 
