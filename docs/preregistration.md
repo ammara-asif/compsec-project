@@ -1,6 +1,6 @@
 # Pre-registration
 
-**Status:** DRAFT. Both team members agree on it, and then it is frozen with a git commit
+**Status:**  Both team members agree on it, and then it is frozen with a git commit
 before any traffic is replayed. The commit hash and date are the registration timestamp.
 After the freeze, deviations are allowed but must be listed under "Deviations", each with a
 reason, and reported in the paper.
@@ -30,8 +30,7 @@ all community or open-source editions, self-hosted, no cloud services.
 As defined in `definitions.md`. The primary metrics are **detection rate** and **FPR**.
 FDR, precision and accuracy appear only in the RQ1 reconciliation analysis.
 
-## Datasets (Person B to complete before freeze)
-
+## Datasets 
 | Pile | Source | License | Planned size | Notes |
 |---|---|---|---|---|
 | Attack, SQLi | _e.g. SecLists / payloadbox / WAF-A-MoLE_ | | | |
@@ -51,28 +50,41 @@ Traffic files are frozen, with a SHA-256 hash recorded, **before** any RQ3 tunin
    over a pre-declared grid:
    - CRS engines: PL1–PL4 × inbound threshold ∈ {3, 5, 7, 10, 15, 20, 30, 50}
    - NAXSI: threshold ∈ {4, 8, 12, 16, 24, 32}
-   - open-appsec: minimum-confidence ∈ {medium, high, critical}
-   - SafeLine: every setting the CE UI exposes (to be listed in Phase 1)
+   - open-appsec: minimum-confidence ∈ {medium, high, critical}, for each ML model
+     (basic, advanced), reported as two configurations
+   - SafeLine: {default (Balance), strict} applied to `m_sqli` and `m_xss` together
+   - How each knob is set and verified: `operating_points.md`
 4. **Leakage control:** benign traffic is split 50/50 with a fixed seed
    (`seed = 20261129`) into **tune** and **test** halves, stratified by source. Operating
    points are chosen on *tune*, and all reported RQ3 numbers come from *test*. The attack set
    is never used for choosing operating points.
 5. **Primary RQ3 result:** at each engine's selected point, the detection rate on the test
    split, with its achieved FPR. **Secondary:** detection-vs-FPR curves over the full grid.
-6. **State control.** Phase 0 showed that open-appsec verdicts are history-dependent (see
-   `phase0-gonogo.md`). Protocol for any engine that shows statefulness:
-   - Each run starts from a **fresh container and volumes**, with the policy verified as
-     loaded and a canary attack verified as blocked.
-   - Attack and benign requests are **interleaved in a random order** (fixed seeds) rather
-     than sent attack-file-then-benign-file, which mimics real mixed traffic.
+6. **State control.** Phase 0 saw open-appsec verdicts change from run to run. Phase 1
+   traced this to its fail-open mechanism plus too-short inspection timeouts, **not** to
+   learning (see `phase0-gonogo.md`). With fail-close and longer timeouts (item 7), all five
+   engines gave identical verdicts across fixed, repeated, shuffled and fresh-source
+   (`X-Forwarded-For`) replays of a 50-request mini-set (`results/phase1/repeatability*.csv`).
+   Protocol, kept because the full corpus is much larger than the mini-set:
+   - Each run starts from a fresh state (`wafctl reset <engine>`): a fresh container and
+     volumes for open-appsec; detector and tengine restarts for SafeLine; recreation for
+     the rule engines. Readiness = the canary pair passes 3× in a row.
+   - Attack and benign requests are **interleaved in a random order** (fixed seeds).
    - Each configuration is run **3× with different seeds**, and the mean ± range is reported.
-     History-dependence is reported as a finding, not averaged away silently.
-   - _Phase 1 to-do: test whether distinct source identities (`X-Forwarded-For` with
-     `source-identifiers`) change the behaviour, and decide whether every request should
-     appear to come from a fresh source._
-   - Statelessness check for the other engines: replay the same 50 requests twice and
-     confirm identical verdicts.
-7. **Variance:** key measurements are repeated 3× with shuffled request order (seeds
+   - The canary pair is inserted every N requests. Windows where a canary fails are flagged,
+     excluded and re-run, and the count is reported per run.
+   - Requests come from a single source. X-Forwarded-For variation made no difference.
+   - **Only the engine under test is running** during a measurement run. Phase 1 showed that
+     other stacks' CPU bursts cause open-appsec fail-close blocks.
+7. **open-appsec fail-close (declared deviation from vendor default).** The vendor default is
+   fail-open: when inspection is slow or fails, traffic passes uninspected, and after
+   repeated failures inspection is switched off globally for 1–10 minutes. On a laptop, that
+   would score our machine's load as "missed attacks". For all RQ1/RQ3 measurements we
+   therefore set the nginx attachment to fail-**close**, and raise its inspection timeouts
+   (thread timeouts 1000–1500 ms, hold timeout 3000 ms) in
+   `/dev/shm/cp_nano_http_attachment_conf` (applied and verified by `wafctl`). Detection
+   logic is untouched. The fail-open behaviour itself is reported as a separate finding.
+8. **Variance:** key measurements are repeated 3× with shuffled request order (seeds
    1, 2, 3) and the spread is reported.
 
 ## Analysis rules decided in advance
@@ -88,3 +100,4 @@ Traffic files are frozen, with a SHA-256 hash recorded, **before** any RQ3 tunin
 
 | Date | Deviation | Reason |
 |---|---|---|
+| _(pre-freeze)_ | open-appsec run fail-close with longer attachment timeouts (Procedure §7) | vendor-default fail-open makes results depend on laptop load; decided before any measurement |

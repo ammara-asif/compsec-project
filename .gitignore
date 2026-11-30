@@ -4,5 +4,4 @@ __pycache__/
 .venv/
 results/raw/
 *.log
-testbed/openappsec/advanced-model/*.tgz
-testbed/openappsec/advanced-model/
+testbed/openappsec/models/advanced/

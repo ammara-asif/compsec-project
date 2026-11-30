@@ -6,10 +6,11 @@ See [docs/plan.md](docs/plan.md).
 ## Layout
 
 ```
-docs/        plan, definitions, pre-registration, pinned versions, phase-0 log
-testbed/     docker-compose.yml (backend + modsec/coraza/naxsi/open-appsec)
+docs/              plan, definitions, pre-registration, versions, operating points, phase-0 log
+testbed/           docker-compose.yml (backend + modsec/coraza/naxsi/open-appsec)
 testbed/safeline/  SafeLine CE (separate compose project; official file + local override)
-scripts/     smoke_test.py (phase-0 go/no-go)
+scripts/           wafctl.py (control), smoke_test.py, repeatability.py, wafbench_common.py
+results/phase1/    repeatability + knob-effect checks
 ```
 
 | Port | Engine |
@@ -20,27 +21,51 @@ scripts/     smoke_test.py (phase-0 go/no-go)
 | 8004 | SafeLine CE 9.4.7 |
 | 8005 | open-appsec 1.1.37 |
 
-## Bring up
+Requirements: Docker Desktop (6 GB+ RAM; 8 GB recommended) and Python 3.11+. Only the
+standard library is needed.
 
-Recommended: give Docker Desktop **at least 8 GB of RAM**. On the WSL2 backend, set
-`memory=8GB` under `[wsl2]` in `%UserProfile%\.wslconfig`, then run `wsl --shutdown`.
+## First-time setup (once per machine)
 
 ```powershell
-# 1. main testbed (creates the shared `wafnet` network)
-cd testbed
-docker compose up -d --build
+# 1. SafeLine secrets: copy the template and fill in random values (see comments inside)
+copy testbed\safeline\.env.example testbed\safeline\.env
 
-# 2. SafeLine (needs wafnet to exist)
-cd safeline
-copy .env.example .env      # then set POSTGRES_PASSWORD
-docker compose -f docker-compose.yaml -f compose.override.yaml up -d
-docker exec safeline-mgt resetadmin   # prints admin password
-# open https://localhost:9443 -> add application: port 8004, upstream http://backend:80
+# 2. Optional: open-appsec Advanced ML model (free, needs a my.openappsec.io login).
+#    Save it as testbed\openappsec\models\advanced\open-appsec-advanced-model.tgz
+#    and check its hash against docs/versions.md.
 
-# 3. go/no-go
-cd ..\..
+# 3. Start everything (backend first, then the WAFs; open-appsec always starts fresh)
+python scripts/wafctl.py up
+
+# 4. SafeLine site, ONE manual UI step (persists in SafeLine's volumes):
+docker exec safeline-mgt resetadmin   # prints the admin password
+#    https://localhost:9443 -> Applications -> Add: domain *, port 8004 (HTTP only, delete the
+#    443 row), Reverse Proxy, upstream http://backend:80, name wafbench
+
+# 5. Check
+python scripts/wafctl.py status
 python scripts/smoke_test.py
 ```
 
-Tear down with `docker compose down` in each folder. Add `-v` to also wipe the open-appsec
-and SafeLine state.
+## Daily use
+
+```powershell
+python scripts/wafctl.py up                       # after a reboot / Docker restart
+python scripts/wafctl.py status                   # knob values + canary per engine
+python scripts/wafctl.py set modsec pl=2 threshold=7
+python scripts/wafctl.py set openappsec model=advanced confidence=medium
+python scripts/wafctl.py set safeline sqli=strict xss=strict
+python scripts/wafctl.py defaults                 # all engines back to RQ1 defaults
+python scripts/wafctl.py reset openappsec         # fresh state before a measurement run
+python scripts/wafctl.py down                     # stop (keeps state)
+```
+
+Knobs and how each one is verified: [docs/operating_points.md](docs/operating_points.md).
+
+**Rules:**
+- Never run `docker compose down -v` in `testbed/safeline`. It deletes the SafeLine site,
+  and the UI step must then be repeated.
+- During measurement runs, keep **only the engine under test** running. Other stacks' CPU
+  bursts cause open-appsec (fail-close) false blocks.
+- open-appsec is deliberately run **fail-close**, which deviates from the vendor default. See
+  preregistration §7.
