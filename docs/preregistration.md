@@ -1,11 +1,11 @@
 # Pre-registration
 
-**Status:**  Both team members agree on it, and then it is frozen with a git commit
-before any traffic is replayed. The commit hash and date are the registration timestamp.
-After the freeze, deviations are allowed but must be listed under "Deviations", each with a
-reason, and reported in the paper.
+**Status:** FROZEN. Both team members agree on it; it was frozen with a git commit before any
+traffic was replayed. The commit hash and date below are the registration timestamp. After the
+freeze, deviations are allowed but must be listed under "Deviations", each with a reason, and
+reported in the paper.
 
-- Registered on: _<date / commit hash once frozen>_
+- Registered on: 2026-12-01, commit `3682c6f`
 - Authors: _<names>_
 
 ## Research questions
