@@ -10,6 +10,8 @@ docs/              plan, definitions, pre-registration, versions, operating poin
 testbed/           docker-compose.yml (backend + modsec/coraza/naxsi/open-appsec)
 testbed/safeline/  SafeLine CE (separate compose project; official file + local override)
 scripts/           wafctl.py (control), smoke_test.py, repeatability.py, wafbench_common.py
+scripts/           fetch_sources.py, build_traffic.py, validate_attacks.py (Phase 2 traffic)
+data/              benign_handauthored.tsv + (once frozen) manifest.jsonl, hash, counts
 results/phase1/    repeatability + knob-effect checks
 ```
 
@@ -61,6 +63,19 @@ python scripts/wafctl.py down                     # stop (keeps state)
 ```
 
 Knobs and how each one is verified: [docs/operating_points.md](docs/operating_points.md).
+
+## Phase 2 — build the traffic
+
+Fetch the corpora, expand the hand-authored benign set, then build the frozen manifest. Full
+steps and the freeze procedure: [data/README.md](data/README.md).
+
+```powershell
+python scripts/fetch_sources.py --pin             # download MIT corpora, place CSIC/NASA, pin hashes
+python scripts/build_traffic.py --check-benign    # validate benign_handauthored.tsv edits
+python scripts/build_traffic.py                   # wrap -> dedup -> manifest.jsonl + hash + counts
+python scripts/validate_attacks.py --sample       # n=200 validation worksheet (then --report)
+python scripts/validate_attacks.py --overlap      # CRS-overlap bias check
+```
 
 **Rules:**
 - Never run `docker compose down -v` in `testbed/safeline`. It deletes the SafeLine site,

@@ -1,0 +1,38 @@
+{
+  "total": 10603,
+  "by_class": {
+    "attack": 2215,
+    "benign": 8388
+  },
+  "attack_by_type": {
+    "sqli": 715,
+    "xss": 1500
+  },
+  "attack_placement": {
+    "body": 1127,
+    "query": 1088
+  },
+  "pre_dedup_per_source": {
+    "seclists-sqli": 801,
+    "seclists-xss": 13315,
+    "csic2010-benign": 36000,
+    "nasa-benign": 1887748,
+    "handauthored": 388
+  },
+  "post_dedup_primary_per_source": {
+    "seclists-sqli": 715,
+    "seclists-xss": 1500,
+    "nasa-benign": 3000,
+    "handauthored": 388,
+    "csic2010-benign": 5000
+  },
+  "cross_source_duplicates": 0,
+  "sha256": "b8ab6e584000132aecddf4bb780dcc228c8abde2a28f015d2f15685ed99f5d8f",
+  "caps": {
+    "attack_sqli": 1500,
+    "attack_xss": 1500,
+    "csic": 5000,
+    "nasa": 3000
+  },
+  "seed": 20261129
+}

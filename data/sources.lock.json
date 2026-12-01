@@ -1,0 +1,200 @@
+{
+  "crs-tests/crs_payloads.txt": {
+    "cite": "coreruleset regression tests",
+    "license": "Apache-2.0 (coreruleset) -- used only for the overlap check, not shipped",
+    "sha256": "59660b0467e75065270ea32ff1d7e39d49de1d4e882df3c76a28055ea3004f6f",
+    "size": 300791
+  },
+  "csic2010-benign/csic_database.csv": {
+    "cite": "CSIC 2010 HTTP dataset (normal traffic portion)",
+    "license": "no formal license; cite CSIC Information Security Institute",
+    "sha256": "c420f0bc0464376de75b6c419a0ac226fe69fe12c8ac4908843273721e44e637",
+    "size": 29539583
+  },
+  "nasa-benign/NASA_access_log_Jul95": {
+    "cite": "NASA-HTTP (ita.ee.lbl.gov)",
+    "license": "public / freely available (Internet Traffic Archive)",
+    "sha256": "96551161b5bdcaacbc3c17fa108191c478fb35dfe87895c16e34a8f6552bf29a",
+    "size": 205242368
+  },
+  "nasa-benign/NASA_access_log_Jul95.gz": {
+    "cite": "NASA-HTTP (ita.ee.lbl.gov)",
+    "license": "public / freely available (Internet Traffic Archive)",
+    "sha256": "199109ed0f273e095da6ccd5fc9dc4cd8bb58daa06d62135e62090fea9d27488",
+    "size": 20676672
+  },
+  "seclists-sqli/Generic-BlindSQLi.fuzzdb.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "22ba3d13dfb64307ecf34aa1c572840774ecd1f84fdd86b44998b0a16d76069a",
+    "size": 1189
+  },
+  "seclists-sqli/Generic-SQLi.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "09e5930609e4ce0663505168432796881f493ec0e63643300166d36ed57d40ec",
+    "size": 5383
+  },
+  "seclists-sqli/MSSQL.fuzzdb.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "294c2b98fcb89c911c2d0bb33ce789a1cbd03b06c3c5876712f4d0ca70a3f709",
+    "size": 1058
+  },
+  "seclists-sqli/MySQL-SQLi-Login-Bypass.fuzzdb.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "d8c4b6064db3b477226cef44acf3ad325bb3ae7f372c21512bb73f66f2680308",
+    "size": 373
+  },
+  "seclists-sqli/MySQL.fuzzdb.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "f4aa035bf77a5faf6fb1f558a5043653ffbfa707ca05e433ccc42b6d1bc16c04",
+    "size": 108
+  },
+  "seclists-sqli/Oracle.fuzzdb.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "5f0329bfa5aa8b7559841c6fd7b4ca36f8558750c958f07132b1844335a0b859",
+    "size": 7873
+  },
+  "seclists-sqli/SQLi-Polyglots.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "098c986d85783cf01dfdcec6d4d2b839d234c36a1f2e0dc2a130d7b3de4ba9a3",
+    "size": 354
+  },
+  "seclists-sqli/quick-SQLi.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "99301faba9413833c02cf9d74a5a32a06482aea5b373f8e843edbca3ca2b0b7e",
+    "size": 1180
+  },
+  "seclists-sqli/sqli.auth.bypass.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "07887121de5aeab2d5541c6b40142797addea4e1eaf808f43d236d3a7be2bc82",
+    "size": 1774
+  },
+  "seclists-sqli/sqlmap-high-boolean_blind.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "b2d7b2ab7082deaee2c526740bf1c8efed899750bb0dd5e0fe7339f7de0514bb",
+    "size": 636
+  },
+  "seclists-sqli/sqlmap-high-error_based.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "2e64f243af00d7227c49f4609ac2dd8bb6f70ca577b586c2973413e449603876",
+    "size": 3449
+  },
+  "seclists-sqli/sqlmap-high-time_blind.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "5e720b4b60e04377263a46e56415aa6d708e242040ea6e9804d3020816ba73b6",
+    "size": 1496
+  },
+  "seclists-sqli/sqlmap-low-boolean_blind.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "1191ac1464b471f5e8b22462bd85926e46fe30ebf062cc1f2bc1a90914a4c2dc",
+    "size": 4719
+  },
+  "seclists-sqli/sqlmap-low-error_based.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "b87234b9266f87c8867e58aa320e43e53ea51ef45870e52a3a69a08138080ee8",
+    "size": 7895
+  },
+  "seclists-sqli/sqlmap-low-inline_query.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "f707db25829993b4c0975344728b588d670a20be329219608280dec1727c2fa7",
+    "size": 875
+  },
+  "seclists-sqli/sqlmap-low-stacked_queries.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "5f1dc1eb0fdb9988c0dbeaaf295b5ff113870682bb2bb26be444642e44ce9206",
+    "size": 489
+  },
+  "seclists-sqli/sqlmap-low-time_blind.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "11b469726538bbd46713fe04ddac710fd8adccb47d4de30c7de1982145efec9b",
+    "size": 1476
+  },
+  "seclists-sqli/sqlmap-medium-stacked_queries.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "0d24753aa33202a0924a7cfdb9ce276a44b6a05cd3592853bd5d83dbe1691e65",
+    "size": 710
+  },
+  "seclists-sqli/sqlmap-medium-time_blind.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "88d70de77ea84c55960163a61e51adbb95b3d5ad9b64751fc09bc38ea650ad27",
+    "size": 3846
+  },
+  "seclists-xss/XSS-BruteLogic.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "9faf159b2952897d957b1a94906bd9e1d8be54fcde13952128527646e1a2d6c2",
+    "size": 4173
+  },
+  "seclists-xss/XSS-Bypass-Strings-BruteLogic.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "4e4364eaec0ef608e1b2f450e41406c60962eb56ed611a840ef58a1b31f488d1",
+    "size": 377
+  },
+  "seclists-xss/XSS-Cheat-Sheet-PortSwigger.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "344b5f92e66607d578ab5cf70181466dca4383a343c6bbe0362f6c2724c2fcbc",
+    "size": 410028
+  },
+  "seclists-xss/XSS-Fuzzing.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "7897685342bc26c0f2e717679beb582f2024637018e760fd1eed88957fae3634",
+    "size": 259913
+  },
+  "seclists-xss/XSS-Jhaddix.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "1b7ec661af015daa7d8d67d3c9032099275e346b503ec8686f8b7df4dca3ca69",
+    "size": 19065
+  },
+  "seclists-xss/XSS-OFJAAAH.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "b83f95d4756d5c7767bbdcc6b1bb4296a6cd287b67944d004c36f1ba9712510c",
+    "size": 200607
+  },
+  "seclists-xss/XSS-Polyglots.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "6c834cacfcbf17699d91d383a3af500116237d17df83b4c3498caaec5832eafb",
+    "size": 1576
+  },
+  "seclists-xss/XSS-RSNAKE.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "bb601e32bb9cace19db8a3676a6255dc04283b7e07c35969bf66a7caf7d82e50",
+    "size": 4184
+  },
+  "seclists-xss/XSS-Somdev.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "5832233207ab4bb41c23beaca76a0f00aa83d81e3383c32636db868302ecb6d0",
+    "size": 828
+  },
+  "seclists-xss/XSS-Vectors-Mario.txt": {
+    "cite": "danielmiessler/SecLists",
+    "license": "MIT",
+    "sha256": "e2750a3d0011c5c1ae281d335fdb6489693b58589e1229a4405a5853a2b0807d",
+    "size": 17590
+  }
+}

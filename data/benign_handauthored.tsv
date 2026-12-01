@@ -1,0 +1,448 @@
+# Hand-authored "trigger-ish" benign set  (preregistration.md benign source 2, licence: CC0)
+#
+# These are LEGITIMATE requests that a real user or app would send, but that contain content a
+# naive WAF false-positives on: apostrophes in names, the words select/drop/script/union in
+# ordinary prose, SQL or HTML pasted into a code field, security topics typed into a search box.
+# This is the pile that separates a smart engine from a keyword matcher. It is the one dataset
+# in the project that cannot be downloaded -- WE write it. Target ~400 rows (prereg §Datasets).
+#
+# FORMAT: tab-separated, four columns. Lines starting with # are ignored (use them as section
+# headers). Write params UNENCODED as key=value&key=value -- build_traffic.py URL-encodes them
+# (into the query for GET, into the form body for POST). To check your additions parse cleanly:
+#     python scripts/build_traffic.py --check-benign
+#
+# method	path	params	notes
+#
+# --- names and text with apostrophes / accents (legit, trips naive quote rules) ---
+POST	/register	name=O'Brien&email=obrien@example.com	Irish surname, apostrophe
+POST	/register	name=D'Angelo&email=dangelo@example.com	Italian surname, apostrophe
+POST	/profile	display_name=N'Golo Kanté	apostrophe + accent
+POST	/checkout	billing_name=O'Neill&city=São Paulo	apostrophe + non-ASCII city
+POST	/contact	name=Sarah O'Connor&message=Please call me back	apostrophe in name field
+# --- SQL keywords used in ordinary prose / comments (not injection) ---
+POST	/posts	title=How to SELECT the right database index&body=A guide for beginners	SELECT as English verb
+POST	/comments	text=We had to drop table tennis from the schedule	"drop table" in plain prose
+POST	/comments	text=The union meeting is on Tuesday, all welcome	"union" as a noun
+POST	/comments	text=Choose option A or 1, whichever is cheaper	"or 1" fragment in prose
+POST	/forum	body=My query returns null when I select from an empty set	DB talk, benign
+# --- searches for security / DB topics (people google these) ---
+GET	/search	q=DROP TABLE explained	security learner search
+GET	/search	q=how to prevent SQL injection in PHP	defensive search
+GET	/search	q=what does <script> do in HTML	HTML learner search
+GET	/search	q=union select tutorial for beginners	learner search
+GET	/search	q=OR 1=1 meaning	curious search
+GET	/search	q=cross site scripting examples	security search
+GET	/search	q=is eval() dangerous in javascript	dev search
+# --- code / markup pasted into a legitimate code or bug-report field ---
+POST	/snippets	code=SELECT * FROM users WHERE id = ?	parameterised SQL shared as an example
+POST	/bugreport	code=<script>alert('hi')</script> renders unescaped here	XSS reported as a BUG (benign report)
+POST	/snippets	code=const x = a < b && c > d;	JS with < and > operators
+POST	/snippets	code=UPDATE orders SET status='shipped' WHERE id=42	SQL snippet in a code field
+POST	/comments	text=Use `<b>bold</b>` for emphasis in the editor	HTML tag discussed in backticks
+POST	/gist	code=import os; os.system('ls')	shell call in a shared snippet, benign
+# --- legitimate special characters: math, paths, URLs, quotes ---
+POST	/comments	text=Is 3 < 5 and 5 > 3? Yes.	math inequality
+GET	/search	q=C++ vs C# performance	plus/hash in query
+GET	/files	path=report final (v2).pdf	spaces and parens in a filename
+POST	/comments	text=See https://example.com/page?a=1&b=2 for details	URL with query in prose
+POST	/comments	text="Quoted text" she said, 'then left'.	mixed single/double quotes
+GET	/search	q=price range $100-$200	currency and dash
+# --- form fields that legitimately contain long / structured input ---
+POST	/feedback	rating=5&comment=Great! 10/10 would buy again -- & recommend	ampersand and dashes in prose
+POST	/address	line1=1/2 Baker Street&line2=Flat #3	slash and hash in address
+POST	/calendar	title=Q1 review: revenue & roadmap	ampersand + colon in title
+POST	/notes	text=TODO: refactor the parser; it breaks on `;`	semicolons in a note
+# --- realistic GETs that look like scans but are normal app routes ---
+GET	/api/v1/users	page=2&sort=created_at&order=desc	ordinary paginated API call
+GET	/products	category=books&filter=price<20	less-than in a filter value
+GET	/account/settings		plain authenticated route, no params
+GET	/blog/2024/03/sql-tips-and-tricks		blog slug mentioning sql
+#
+# ============================================================================================
+# APPENDED BATCH (review these) -- generic e-commerce / SaaS / forum traffic, CC0
+# ============================================================================================
+#
+# --- more names: apostrophes, accents, non-Latin scripts, hyphens (quote/charset rules) ---
+POST	/register	name=Pádraig Ó Súilleabháin&email=padraig@example.ie	Irish name, fada accents
+POST	/register	name=Renée Dubois&email=renee@example.fr	French accents
+POST	/register	name=Müller-Schäfer&email=mueller@example.de	German umlauts, hyphen
+POST	/register	name=José María O'Higgins	Spanish + apostrophe
+POST	/profile	display_name=Łukasz Wójcik	Polish diacritics
+POST	/profile	display_name=Þórólfur Guðmundsson	Icelandic thorn/eth
+POST	/contact	name=D'Souza&message=Can you ship to Goa?	apostrophe surname, India
+POST	/contact	name=van der Berg&company=O'Reilly Media	apostrophe in company name
+POST	/checkout	billing_name=Anne-Marie L'Écuyer&city=Montréal	hyphen + apostrophe + accent
+POST	/register	name=李伟&email=liwei@example.cn	CJK name
+POST	/register	name=山田 太郎&email=yamada@example.jp	Japanese name with space
+POST	/register	name=Александр Иванов	Cyrillic name
+POST	/register	name=محمد العبد الله	Arabic name (RTL)
+POST	/register	name=Nguyễn Thị Hương	Vietnamese diacritics
+POST	/profile	bio=I'm a baker; I love O'Henry bars and crème brûlée	apostrophes + accents in bio
+POST	/profile	display_name=d'Artagnan	leading apostrophe
+POST	/comments	text=My cat's name is Mr. Whiskers' friend	possessive apostrophes
+POST	/contact	name=O'Brien-Smith&subject=Re: your "quote" from Tuesday	apostrophe, hyphen, quotes
+POST	/review	author=T'Challa&text=Wakanda forever, five stars	apostrophe in username
+POST	/register	name=Seán Ó Ríordáin&email=sean@example.ie	two fadas + apostrophe
+# --- SQL/keyword words used in ordinary English prose (not injection) ---
+POST	/comments	text=Please drop table service for the garden party on Sunday	"drop table" catering request
+POST	/comments	text=We should union these two departments next quarter	"union" as verb
+POST	/posts	title=Where to select fresh produce in the city	"select" verb in title
+POST	/forum	body=The insert key on my keyboard is stuck again	"insert" hardware talk
+POST	/forum	body=Can you delete my duplicate post? Thanks	"delete" moderation request
+POST	/comments	text=Grant and Update are both common surnames here	keywords as names
+POST	/posts	title=A declaration of independence, or 1776 in context	"or 1" in a date phrase
+POST	/comments	text=Having is a strange word to start a sentence with	SQL keyword "having" in prose
+POST	/forum	body=The schema of the building was approved by council	"schema" architecture talk
+POST	/comments	text=Order by Friday to get free shipping	"order by" delivery prose
+POST	/comments	text=Group by your tables and we'll bring the cake out	"group by" party prose
+POST	/review	text=The waiter's "select" menu was limited but good	"select" in restaurant review
+POST	/posts	body=exec summary: revenue up, costs down, morale high	"exec" abbreviation
+POST	/comments	text=Truncate the intro; it runs too long	"truncate" editing note
+POST	/forum	body=Alter your plans if the weather turns	"alter" verb
+POST	/notes	text=Cast your vote before the union meeting ends	"cast" and "union" prose
+POST	/comments	text=We select winners at random; no purchase necessary	"select" giveaway prose
+POST	/posts	title=Between a rock and a hard place: Q3 review	"between" idiom
+POST	/comments	text=Values like honesty and trust matter most	"values" in prose
+POST	/forum	body=The waitfor command in old Windows scripts delays a batch	benign tech discussion of waitfor
+# --- security / DB / dev searches people actually type ---
+GET	/search	q=sql injection cheat sheet for defenders	defensive search
+GET	/search	q=how does <img onerror> get sanitized	dev sanitization search
+GET	/search	q='or'1'='1 what does it mean	curious quote-heavy search
+GET	/search	q=prevent xss in react dangerouslySetInnerHTML	framework search
+GET	/search	q=difference between union and union all	SQL learning search
+GET	/search	q=../../etc/passwd explained for ctf beginners	path-traversal learner search
+GET	/search	q=base64 decode %27 and %22	encoding search with percent signs
+GET	/search	q=why is eval() unsafe in python	dev search
+GET	/search	q=content security policy script-src nonce	CSP search
+GET	/search	q=mongodb $where operator performance	NoSQL operator search
+GET	/search	q=how to escape single quotes in sql	defensive search
+GET	/search	q=regex for email validation ^[a-z]+@	regex search with anchors
+GET	/search	q=what is a SSRF vulnerability	acronym search
+GET	/search	q=OWASP top 10 injection explained	security search
+GET	/search	q=command injection vs code injection	comparison search
+GET	/search	q=sanitize user input php htmlspecialchars	defensive php search
+GET	/search	q=sleep(5) in benchmark queries	benign sleep() search
+GET	/search	q=concat two columns in mysql	dev search
+GET	/search	q=XSS polyglot explained for bug bounty	security learner search
+GET	/search	q=is <script src> blocked by CORS	dev CORS search
+# --- code / markup pasted into code, gist, or bug-report fields (benign paste) ---
+POST	/snippets	code=SELECT name, price FROM products WHERE price > 10 ORDER BY price	benign SQL example
+POST	/snippets	code=DELETE FROM cart WHERE user_id = ? AND item_id = ?	parameterised delete example
+POST	/snippets	code=UNION ALL SELECT id, title FROM posts	legit union query shared
+POST	/bugreport	code=The field accepts <b>HTML</b> but should escape it	bug report about HTML
+POST	/bugreport	code=Entering " ) ; -- breaks the search box	bug report of SQL-ish input
+POST	/bugreport	code=<svg onload=alert(1)> is not sanitized on preview	XSS reported as a bug
+POST	/snippets	code=document.querySelector('#app').innerHTML = safe	JS DOM snippet
+POST	/snippets	code=app.get('/users/:id', (req,res) => res.json(user))	express route snippet
+POST	/snippets	code=curl -X POST https://api.example.com/v1/login -d user=me	curl example
+POST	/gist	code=rm -rf ./build && npm run build	benign build command
+POST	/gist	code=grep -R "TODO" src/ | wc -l	shell pipeline snippet
+POST	/snippets	code=<?php echo htmlspecialchars($name); ?>	PHP escaping snippet
+POST	/snippets	code=String q = "SELECT * FROM t WHERE id=" + id;	Java string concat example
+POST	/snippets	code={{ user.name }} welcomes {{ user.plan }}	handlebars template shared
+POST	/snippets	code=f"hello {name}, your total is ${total}"	python f-string snippet
+POST	/bugreport	code=onmouseover=alert in profile name renders a popup	XSS bug report
+POST	/snippets	code=WHERE 1=1 AND status = 'active'	benign dynamic-where pattern
+POST	/snippets	code=ssh user@host 'cat /var/log/app.log'	ssh remote command snippet
+POST	/snippets	code=regex = /^(?:[a-z0-9]+)$/i	js regex literal
+POST	/gist	code=echo $PATH && printenv | sort	benign env inspection
+POST	/snippets	code=git reset --hard HEAD~1 && git push --force-with-lease	git command snippet
+POST	/bugreport	code=The URL ?redirect=//evil.example lets you leave the site	open-redirect bug report
+POST	/snippets	code=cat ../config/settings.yml | head	relative path in a snippet
+POST	/snippets	code=SELECT pg_sleep(1); -- benchmark only	benign sleep in SQL comment
+POST	/gist	code=for f in *.log; do gzip "$f"; done	shell loop snippet
+# --- path-like values and traversal-looking (legit relative paths / breadcrumbs) ---
+GET	/docs	path=../guides/getting-started.md	relative doc path
+GET	/files	path=2024/reports/../2023/summary.pdf	normal relative navigation
+GET	/wiki	page=../../team/onboarding	wiki relative link
+GET	/assets	src=./images/logo@2x.png	relative asset with @
+GET	/download	file=invoices/2024-03/INV-0042.pdf	nested invoice path
+GET	/gallery	album=holiday photos/summer (2024)	spaces and parens in path value
+GET	/api/v1/files	dir=/home/user/projects/app	absolute-looking path value
+GET	/preview	doc=../../shared/notes.txt	relative share path
+GET	/browse	folder=C:\Users\me\Documents	Windows path with backslashes
+GET	/repo	path=src/main/java/com/example/App.java	deep source path
+GET	/cdn	asset=fonts/Inter-Regular.woff2?v=3	versioned asset query
+GET	/docs	path=./../api/reference.html	mixed relative segments
+GET	/files	path=backups/db.sql.gz	path mentioning sql
+GET	/media	file=videos/clip (final cut).mp4	parens and spaces
+GET	/export	target=/tmp/export-2024.csv	tmp path value
+# --- command / shell / ops prose that looks injection-y but is discussion ---
+POST	/comments	text=Run `ping example.com` then paste the output here	backticked command in prose
+POST	/forum	body=I piped ls | grep conf and found three files	shell pipe in prose
+POST	/comments	text=Use && to chain commands, || for fallback	shell operators discussed
+POST	/forum	body=The script does cat /etc/hosts; nothing scary	benign cat discussion
+POST	/comments	text=chmod 755 the folder, then restart nginx	ops instruction
+POST	/tickets	body=Server returned ';' unexpected in the deploy log	semicolon in an error quote
+POST	/forum	body=wget the installer, then run ./setup.sh	benign install steps
+POST	/comments	text=We set $HOME and $USER in the profile script	env vars in prose
+POST	/tickets	body=The cron line */5 * * * * runs the sync	cron expression in a ticket
+POST	/forum	body=Try nc -zv host 443 to test the port	netcat usage prose
+POST	/comments	text=exec() vs system() -- which do you prefer in C?	function names in a question
+POST	/tickets	body=kill -9 the stuck worker and it recovers	signal command prose
+POST	/forum	body=I used sudo apt-get update && apt-get upgrade	apt commands prose
+POST	/comments	text=The backtick `whoami` just prints your username	backtick explained
+POST	/tickets	body=curl -s localhost:8080/health returns 200	health-check prose
+# --- template / expression-language looking (SSTI-shaped but benign) ---
+POST	/emails	template=Hi {{first_name}}, your order {{order_id}} shipped!	handlebars email template
+POST	/emails	subject=Welcome ${user.name} to ${app.name}	JSP-style EL in a template
+POST	/templates	body=Dear <%= customer %>, thanks for your purchase	ERB template
+POST	/notify	message=Your balance is {balance} as of {date}	simple placeholders
+POST	/emails	template=#{greeting}, see you at #{event} on #{day}	thymeleaf-style placeholders
+POST	/templates	body={% if premium %}Enjoy perks{% endif %}	jinja block in a template field
+POST	/notify	message=${7*7} is just a math joke in our footer	EL-looking text, benign
+POST	/emails	template=Hello [[name]], your code is [[otp]]	double-bracket placeholders
+POST	/templates	body={{price | currency}} after {{discount}}% off	template with filters
+POST	/notify	message=Reminder: {{meeting.title}} at {{meeting.time}}	nested placeholder
+# --- JSON / structured request bodies (prose that contains operators & quotes) ---
+POST	/api/orders	payload={"item":"mug","note":"engrave: O'Neil & co"}	JSON with apostrophe + ampersand
+POST	/api/search	payload={"q":"laptop","price":{"gt":500,"lt":1500}}	JSON range query
+POST	/api/events	payload={"name":"<launch>","tags":["v1","beta"]}	JSON with angle brackets in value
+POST	/api/users	payload={"bio":"I like SQL; who doesn't?","age":30}	JSON with semicolon in prose
+POST	/api/feedback	payload={"text":"5 stars! would \"buy\" again","score":5}	JSON escaped quotes
+POST	/api/comments	payload={"body":"see <a href='x'>link</a>","ok":true}	JSON containing HTML
+POST	/api/config	payload={"regex":"^[a-z]+$","flags":"i"}	JSON with regex value
+POST	/api/import	payload={"rows":[{"id":1},{"id":2}],"table":"products"}	JSON mentioning table
+POST	/api/notes	payload={"md":"# Title\n- select all\n- group items"}	JSON markdown with keywords
+POST	/api/profile	payload={"name":"D'Angelo","url":"http://ex.com?a=1&b=2"}	JSON apostrophe + URL
+POST	/api/query	payload={"filter":"status = 'open' OR priority = 1"}	JSON with SQL-ish string
+POST	/api/upload	payload={"filename":"../report.csv","size":2048}	JSON relative path value
+POST	/api/tags	payload={"add":["c++","c#","f#"],"remove":[]}	JSON with plus/hash tags
+POST	/api/message	payload={"to":"ops","body":"restart && verify, then $done"}	JSON shell-ish prose
+POST	/api/survey	payload={"a1":"3<5","a2":"5>3","a3":"a&b"}	JSON math/logical chars
+# --- NoSQL / query-operator looking prose (benign) ---
+POST	/search	filter=price $gte 20 and $lte 80	dollar operators in prose
+POST	/search	filter=category in [books, music] sort by newest	in-list filter prose
+POST	/comments	text=In Mongo, $set updates a field without replacing the doc	benign mongo explanation
+POST	/forum	body=Use $regex to match a prefix, but index it first	mongo operator discussion
+POST	/search	filter=tags $all [sale, new] limit 20	$all operator prose
+POST	/comments	text=$where is slow; prefer a proper index	mongo advice
+POST	/search	filter=name $ne null and active $eq true	$ne/$eq prose
+POST	/forum	body=$lookup joins collections like a SQL join	mongo aggregation talk
+# --- regex, math, and special-character heavy legit input ---
+POST	/rules	pattern=^\d{3}-\d{4}$&label=phone	regex for phone
+POST	/rules	pattern=[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+&label=email	email regex
+POST	/comments	text=The formula is (a+b)^2 = a^2 + 2ab + b^2	math with carets
+POST	/comments	text=Set 0 < x <= 100 and y != 0	inequalities and not-equal
+POST	/rules	pattern=\b(select|from)\b&label=sql highlighter	regex literally matching keywords
+POST	/calc	expr=3 * (4 + 5) - 2 / 1	arithmetic expression
+POST	/comments	text=Use |, &, and ^ for bitwise ops in C	bitwise operators prose
+POST	/rules	pattern=https?://[^\s]+&label=url	url regex with backslash-s
+POST	/comments	text=Match {2,4} repetitions with a quantifier	regex braces in prose
+POST	/calc	expr=x = y % 2 == 0 ? "even" : "odd"	ternary with modulo
+POST	/comments	text=Escape a dot with \. in regex	backslash-dot prose
+POST	/rules	pattern=^(?!.*--).*$&label=no double dash	negative lookahead regex
+POST	/comments	text=The range 1..10 includes both ends	range operator
+POST	/calc	expr=2 ** 10 equals 1024	power operator
+POST	/comments	text=A hashtag #winning and a mention @team	hash and at symbols
+# --- URLs / query strings / redirects quoted in prose or fields ---
+POST	/comments	text=Bookmark https://docs.example.com/v2/api?tab=auth&sort=asc	URL with query in prose
+POST	/share	url=https://example.com/p/42?ref=newsletter&utm=spring	shareable URL with params
+POST	/comments	text=The callback is /auth?code=abc&state=xyz, nothing odd	oauth-looking URL in prose
+POST	/bookmarks	url=ftp://files.example.org/pub/readme.txt	ftp URL bookmark
+POST	/comments	text=Visit example.com/search?q=<tag> to see escaping	URL with angle bracket
+POST	/share	url=https://maps.example.com/?lat=51.5&lng=-0.12	coordinates in URL
+POST	/comments	text=My blog is at https://me.example.io/#about	URL with fragment
+POST	/bookmarks	url=https://cdn.example.net/app.js?v=1.2.3&cache=no	versioned asset URL
+POST	/comments	text=Shortlink exa.mp/xYz redirects to the full page	shortlink prose
+POST	/share	url=mailto:support@example.com?subject=Help	mailto URL with subject
+# --- file names, uploads, and attachment metadata ---
+POST	/upload	filename=résumé (final) v3.pdf&size=102400	accented filename with parens
+POST	/upload	filename=Q1 report & forecast.xlsx	ampersand in filename
+POST	/upload	filename=photo [2024-03-15].jpg	brackets in filename
+POST	/upload	filename=notes; draft.txt	semicolon in filename
+POST	/upload	filename=backup.sql.gz&type=application/gzip	sql in filename
+POST	/attach	filename=screenshot <crop>.png	angle brackets in filename
+POST	/upload	filename=data,export,2024.csv	commas in filename
+POST	/attach	filename=slides 'keynote'.pptx	quotes in filename
+POST	/upload	filename=архив.zip&size=2048	Cyrillic filename
+POST	/upload	filename=发票.pdf	CJK filename
+POST	/attach	filename=invoice#42.pdf	hash in filename
+POST	/upload	filename=my-app_v1.0.0+build.tar	plus and dots in filename
+POST	/attach	filename=report (copy) - final.docx	parens, dash in filename
+POST	/upload	filename=100%_complete.png	percent in filename
+POST	/attach	filename=$pecial-chars_test.txt	dollar sign in filename
+# --- money, dates, numbers, ranges, units ---
+GET	/products	min_price=$50&max_price=$250	currency range filter
+GET	/orders	from=2024-01-01&to=2024-03-31	date range
+POST	/invoice	amount=1,234.56&currency=EUR	thousands separator
+POST	/comments	text=We grew 200% YoY, from $1M to $3M	percent and currency in prose
+GET	/stats	range=last 7 days&tz=+05:30	timezone offset
+POST	/comments	text=Mix 2:1 water to concentrate, then wait 30 min	ratio in prose
+GET	/flights	depart=2024-06-01&return=2024-06-14&pax=2	booking params
+POST	/comments	text=Scores: 3-1, 2-2, then 0-0 in extra time	scorelines with dashes
+GET	/products	weight=0.5kg-2kg&rating=>4	range with greater-than
+POST	/comments	text=Interest is 3.5% APR, compounded monthly	percent in finance prose
+GET	/calendar	week=2024-W12&view=agenda	ISO week number
+POST	/comments	text=Temperature swung from -5°C to +30°C	degree sign and signs
+GET	/leaderboard	top=100&tie_break=score desc	ranking params
+POST	/comments	text=Pi is ~3.14159 and e is ~2.71828	approx sign and decimals
+GET	/report	metric=p95&threshold=500ms	percentile metric
+# --- realistic authenticated app routes and API calls ---
+GET	/api/v1/orders	status=shipped&page=3&per_page=50	paginated orders
+GET	/api/v2/products	q=keyboard&sort=price:asc&in_stock=true	product search API
+GET	/dashboard/analytics	range=30d&group_by=day	analytics route
+GET	/api/v1/users/me/notifications	unread=true	me-notifications route
+GET	/settings/security		security settings page
+GET	/api/v1/reports/sales	format=csv&quarter=Q2	report export
+GET	/account/billing/invoices	year=2024	invoices route
+GET	/api/v1/search	type=user&q=admin	searching for literal username "admin"
+GET	/projects/42/tasks	assignee=me&label=urgent	task filter
+GET	/api/v1/webhooks		list webhooks
+GET	/blog/category/database-tips		category slug
+GET	/help/articles/sql-vs-nosql		help article slug
+GET	/api/v1/export	table=customers&format=json	export mentioning table
+GET	/u/d.oconnell/profile		username with dot in path
+GET	/api/v1/feature-flags	env=staging	feature flags route
+GET	/products/compare	ids=12,45,78	compare list
+GET	/api/v1/health		health endpoint
+GET	/docs/api/authentication		docs route
+GET	/orders/INV-2024-0042		order id in path
+GET	/api/v1/metrics	name=requests_total&step=60s	metrics query
+# --- foreign-language prose, emoji, and unicode in text fields ---
+POST	/comments	text=¡Qué buen producto! Lo recomiendo 100%	Spanish with inverted punctuation
+POST	/comments	text=très bon service, merci beaucoup !	French prose
+POST	/comments	text=Sehr gut! Würde ich wieder kaufen 👍	German + emoji
+POST	/comments	text=最高の商品です、また買います	Japanese review
+POST	/comments	text=훌륭한 제품입니다 ⭐⭐⭐⭐⭐	Korean + star emoji
+POST	/comments	text=شكراً جزيلاً، منتج رائع	Arabic review (RTL)
+POST	/comments	text=Дуже добре, рекомендую!	Ukrainian review
+POST	/comments	text=Great deal 🔥💯 shipping was fast 🚚	emoji-heavy review
+POST	/review	text=5/5 ⭐ — would "definitely" recommend	emoji, dash, quotes
+POST	/comments	text=Café ☕ + croissant 🥐 = parfait	emoji + accents
+POST	/comments	text=Prix: 25€, livraison gratuite dès 50€	euro signs, French
+POST	/comments	text=размер XL подошёл идеально	Cyrillic sizing note
+POST	/comments	text=ممتاز 👌 التوصيل سريع	Arabic + emoji
+POST	/comments	text=¿Dónde está mi pedido #1234?	Spanish with hash order number
+POST	/review	text=buono ma caro — 3/5 ⭐	Italian, dash, rating
+# --- long / structured free text with mixed punctuation (logs, notes, pastes) ---
+POST	/tickets	body=Error: NullPointerException at com.app.Main(Main.java:42)	stack trace line
+POST	/tickets	body=GET /api/x 500 in 1200ms; retried 3x; still failing	benign log paste
+POST	/notes	text=Agenda: 1) budget 2) hiring 3) Q&A -- bring laptops	agenda with ampersand
+POST	/tickets	body=[2024-03-15 10:02:33] WARN cache miss for key user:42	timestamped log
+POST	/notes	text=Passwords must be >=12 chars & include a symbol	policy note with operators
+POST	/tickets	body=Expected 200 but got 403 from the WAF on /search?q='	bug report quoting an attack-ish URL
+POST	/notes	text=Recipe: add 2 cups flour, 1/2 tsp salt; mix well	recipe with slash
+POST	/tickets	body=Diff: -old_value +new_value in config.yaml	diff markers
+POST	/notes	text=Reading list: "Clean Code", 'Refactoring', and more	mixed quotes list
+POST	/tickets	body=curl returned exit 7; could not connect to host	benign error prose
+POST	/notes	text=Meeting moved to 3pm; room B2; dial-in #5521	semicolons and hash
+POST	/tickets	body=Stacktrace: at line 1 -> line 2 -> line 3 (truncated)	arrows in trace
+POST	/notes	text=Shopping: eggs, milk, bread & "the good" coffee	ampersand + quotes
+POST	/tickets	body=Env: NODE_ENV=production; PORT=8080; DEBUG=false	env assignment prose
+POST	/notes	text=Draft > review > approve > publish (4 stages)	greater-than as arrows
+# --- markdown / html discussion in editor and docs fields ---
+POST	/docs	body=Use **bold** and _italic_; code goes in `backticks`	markdown syntax discussed
+POST	/docs	body=A link looks like [text](https://example.com)	markdown link syntax
+POST	/comments	text=Wrap code in <pre><code> ... </code></pre> blocks	HTML tags discussed
+POST	/docs	body=Tables use | col | col | with --- under headers	markdown table syntax
+POST	/comments	text=& becomes &amp; and < becomes &lt; in HTML	HTML entities discussed
+POST	/docs	body=Headings: # H1, ## H2, ### H3	markdown headings
+POST	/comments	text=Use alt text in ![logo](logo.png) for accessibility	markdown image syntax
+POST	/docs	body=Blockquotes start with > at the line start	greater-than markdown
+POST	/comments	text=Inline html like <kbd>Ctrl</kbd>+<kbd>C</kbd> is allowed	kbd tags in prose
+POST	/docs	body=Escape a literal asterisk with \* in markdown	backslash escape prose
+# --- spreadsheet / CSV cells that look like formula injection but are data ---
+POST	/import	cell==SUM(A1:A10) is my favourite formula	equals-formula discussed as text
+POST	/comments	text=Prices start at +1 and go to -5 adjustments	leading plus/minus
+POST	/sheet	a1=@handle mentioned me in the doc	leading at-sign cell
+POST	/sheet	b2=-10 degrees overnight, brr	leading minus value
+POST	/import	cell==HYPERLINK("https://ex.com","click")	formula-looking cell as text
+POST	/comments	text=Use =IF(x>0,"pos","neg") in your sheet	formula explained in prose
+POST	/sheet	c3=+44 20 7946 0000	UK phone with leading plus
+# --- Java / logging / JNDI-looking discussion (log4shell shaped, benign) ---
+POST	/forum	body=The ${jndi:ldap://...} bug was log4shell; patch log4j	benign security discussion
+POST	/comments	text=We log ${user.id} and ${request.path} per line	logging pattern discussed
+POST	/tickets	body=Set the pattern to %d{ISO8601} %-5level %msg%n	log4j pattern layout
+POST	/forum	body=${env:HOME} expands in some config loaders	env interpolation discussion
+POST	/comments	text=Avoid ${sys:...} lookups from untrusted input	security advice prose
+# --- XML / entities / SOAP-looking bodies (benign documents) ---
+POST	/import	xml=<note><to>Bob</to><from>Al</from></note>	simple benign XML
+POST	/comments	text=Write &amp; for & and &lt; for < in XML	XML entity discussion
+POST	/feed	xml=<?xml version="1.0"?><rss version="2.0"></rss>	RSS declaration
+POST	/import	xml=<user name="O'Brien" role="admin"/>	XML attribute with apostrophe
+POST	/comments	text=A CDATA block is <![CDATA[ raw text ]]>	CDATA explained
+POST	/soap	body=<soap:Envelope><soap:Body></soap:Body></soap:Envelope>	benign SOAP skeleton
+# --- LDAP / directory filter-looking strings (benign) ---
+POST	/search	filter=(&(objectClass=person)(cn=Jane*))	legit LDAP filter in a search tool
+POST	/comments	text=An LDAP filter like (uid=*) matches everyone	filter explained
+POST	/directory	q=(mail=*@example.com)	directory lookup filter
+# --- SSRF / internal-address-looking URLs in benign context ---
+POST	/comments	text=Locally it runs on http://127.0.0.1:3000	localhost URL in prose
+POST	/webhooks	url=https://hooks.example.com/services/T00/B00/xyz	legit webhook URL
+POST	/comments	text=Metadata at 169.254.169.254 is cloud-only, don't expose it	security prose about IMDS
+POST	/health	target=http://localhost:8080/healthz	health-check target
+POST	/comments	text=Use http://[::1]:8080 for IPv6 loopback testing	IPv6 loopback prose
+# --- IPs, MACs, UUIDs, hashes, tokens (structured identifiers) ---
+GET	/logs	ip=192.168.1.42&since=1h	private IP filter
+POST	/devices	mac=00:1A:2B:3C:4D:5E&name=printer	MAC address
+POST	/api/v1/items	uuid=550e8400-e29b-41d4-a716-446655440000	UUID value
+POST	/comments	text=The commit hash is a1b2c3d4 on main	short hash in prose
+GET	/verify	token=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0	JWT-looking token
+POST	/comments	text=SHA-256 starts with e3b0c44298fc1c14	hash prefix in prose
+GET	/trace	span=00-4bf92f-00f067aa0ba9-01	trace parent id
+# --- phone / postal / financial formats ---
+POST	/contact	phone=+1 (555) 123-4567 ext. 89	US phone with extension
+POST	/checkout	card_last4=4242&zip=SW1A 1AA	UK postcode with space
+POST	/contact	phone=+49 30 901820	German phone
+POST	/comments	text=IBAN GB29 NWBK 6016 1331 9268 19 is public test data	IBAN in prose
+POST	/billing	vat=DE123456789&country=DE	VAT id
+# --- more SQLi-looking prose in other languages ---
+POST	/comments	text=En SQL, SELECT elige columnas de una tabla	Spanish SQL explanation
+POST	/comments	text=DROP signifie supprimer une table en SQL	French SQL explanation
+POST	/forum	body=UNION verbindet zwei Ergebnismengen in SQL	German SQL explanation
+POST	/comments	text=SQLでORDER BYは並べ替えに使います	Japanese SQL explanation
+# --- more XSS-looking prose / safe HTML talk in other languages ---
+POST	/comments	text=La etiqueta <script> ejecuta JavaScript	Spanish script-tag explanation
+POST	/forum	body=Les balises <b> et <i> mettent en forme le texte	French HTML tags
+POST	/comments	text=onerror と onload は画像のイベントです	Japanese event-handler note
+# --- CRLF / header-looking text pasted into fields (benign) ---
+POST	/tickets	body=Response had Set-Cookie: session=abc; HttpOnly	header quoted in a report
+POST	/comments	text=Add Cache-Control: no-store to disable caching	header advice prose
+POST	/tickets	body=The server sent Location: /login on 302	redirect header quoted
+# --- scientific / chemical / math notation ---
+POST	/comments	text=Water is H2O; salt is NaCl; glucose C6H12O6	chemical formulae
+POST	/calc	expr=6.022e23 molecules per mole	scientific notation
+POST	/comments	text=The result was 1.6 x 10^-19 coulombs	exponent in prose
+POST	/lab	formula=2H2 + O2 -> 2H2O	reaction with arrow and plus
+# --- more realistic routes with keyword-ish slugs ---
+GET	/blog/how-to-drop-a-database-safely		slug with "drop" and "database"
+GET	/kb/articles/union-types-in-typescript		slug with "union"
+GET	/forum/t/select2-dropdown-not-working		slug mentioning select
+GET	/docs/guides/script-tag-best-practices		slug with "script"
+GET	/shop/or-else-clothing-brand		brand slug containing "or"
+GET	/wiki/Table_(database)		wiki article "Table"
+GET	/api/v1/admin/users	role=editor	admin route, benign auth call
+GET	/search	q=insert into calendar how to		"insert into" learner search
+# --- long realistic comments with heavy punctuation ---
+POST	/review	text=Pros: fast, cheap. Cons: packaging (meh). Overall 4/5!	mixed punctuation review
+POST	/comments	text=Steps: 1) open 2) edit 3) save & close -- easy!	numbered steps with ampersand
+POST	/tickets	body=Repro: click "Save", see error "null is not an object"	quoted error strings
+POST	/review	text=10/10 — "best purchase ever", honestly 😊	dash, quotes, emoji
+POST	/comments	text=FYI: the API returns {"ok":true} on success	JSON snippet in prose
+POST	/feedback	comment=Loved it!!! A+++ would recommend to friends & family	exclamations, plus, ampersand
+POST	/tickets	body=Timeout after 30s; see trace id req-7f3a@edge-1	semicolon, at-sign id
+POST	/notes	text=Quote of the day: "Stay hungry, stay foolish." — S.J.	nested quotes and dash
+# --- more names with edge-case characters ---
+POST	/register	name=Jean-Luc Picard&email=jl@example.fr	hyphenated first name
+POST	/register	name=Mary Kate O'Hara-Smith	apostrophe + hyphen combo
+POST	/profile	display_name=x_AE_A-12	numbers and underscores in a name
+POST	/register	name=Ng&email=ng@example.sg	very short surname
+POST	/register	name=de la Cruz, María José	comma in a name field
+POST	/profile	display_name=🦊 FoxDev	emoji in display name
+POST	/register	name=O''Really	doubled apostrophe (typo users make)
+POST	/contact	name=Smith & Sons Ltd.	ampersand in company name
+# --- date/time edge cases and ranges ---
+GET	/events	start=2024-12-31T23:59:59Z&end=2025-01-01T00:00:00Z	ISO datetimes
+GET	/report	period=2024-Q4&compare=2023-Q4	quarter comparison
+POST	/comments	text=Meeting at 9:00-10:30, then lunch 12-1	time ranges
+GET	/calendar	month=2024-02&show=weekends	month filter
+POST	/comments	text=Deadline: EOD Fri (or Mon if blocked)	parenthetical with "or"
+# --- query filters with comparison operators (benign API usage) ---
+GET	/api/v1/products	filter=price>=10 AND price<=100	range filter with AND
+GET	/api/v1/users	filter=created_at>2024-01-01	greater-than date filter
+GET	/api/v1/logs	q=level=error OR level=warn	OR in a log query
+GET	/api/v1/orders	filter=total!=0&status=paid	not-equal filter
+GET	/api/v1/items	q=name~=widget&limit=25	fuzzy-match operator
+GET	/api/v1/search	q=tag:urgent -tag:done	include/exclude tag syntax
+GET	/api/v1/metrics	filter=cpu>80%	percent in filter

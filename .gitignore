@@ -5,3 +5,8 @@ __pycache__/
 results/raw/
 *.log
 testbed/openappsec/models/advanced/
+
+# Phase 2: raw third-party corpora are NOT redistributed (prereg "Dataset handling" item 1).
+# Only data/manifest.jsonl, data/manifest.sha256, data/sources.lock.json and the CC0
+# hand-authored TSV are committed; others reproduce by fetching the cited sources.
+data/raw/
