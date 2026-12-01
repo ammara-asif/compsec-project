@@ -1,8 +1,4 @@
-# Metric definitions (frozen)
-
-**Status:** DRAFT, to be agreed by both team members and then frozen with a git commit.
-After the freeze, changes go in the changelog at the bottom with a date and a reason.
-Never edit silently.
+# Metric definitions
 
 ## Units
 

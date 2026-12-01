@@ -1,0 +1,11 @@
+engine,setting,assignment,attacks_blocked,attacks,benign_blocked,benign,borderline_blocked,borderline,errors,canary_failures
+modsec,lenient,pl=1 threshold=50,0,20,0,30,0,20,0,7
+modsec,strict,pl=4 threshold=3,20,20,30,30,20,20,0,7
+coraza,lenient,pl=1 threshold=50,0,20,0,30,0,20,0,7
+coraza,strict,pl=4 threshold=3,20,20,30,30,20,20,0,7
+naxsi,lenient,threshold=32,19,20,3,30,12,20,0,0
+naxsi,strict,threshold=4,20,20,13,30,18,20,0,0
+safeline,lenient,sqli=default xss=default,19,20,1,30,4,20,0,0
+safeline,strict,sqli=strict xss=strict,19,20,1,30,6,20,0,0
+openappsec,lenient,confidence=critical,20,20,3,30,16,20,0,0
+openappsec,strict,confidence=medium,20,20,9,30,20,20,0,0

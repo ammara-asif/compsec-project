@@ -10,7 +10,7 @@ the backend and obvious SQLi/XSS gets a 403 or a reset.
 | Coraza + CRS | yes | yes | **GO** (5/5), 2026-11-29 | |
 | NAXSI | yes (upstream prebuilt bookworm module) | yes | **GO** (5/5), 2026-11-29 | Scanner rules block curl's default User-Agent, so the harness must send a browser UA. |
 | SafeLine CE | yes (CE 9.4.7, 7-day trial banner shown; core WAF works without license) | yes (`http://backend:80`) | **GO** (5/5), 2026-11-29 | bridge-mode tengine works; Defense Mode = block |
-| open-appsec | yes (standalone, no account) | yes | **runs, verdicts history-dependent**, 2026-11-29 | 2–5/5 depending on prior traffic; Basic model. See below. Counts as GO for feasibility, with the method controls in prereg §6. |
+| open-appsec | yes (standalone, no account) | yes | **GO** (5/5 once fail-close is set; see Phase 1 resolution) | In Phase 0 it scored 2–5/5 depending on prior traffic. Cause: fail-open, not learning. |
 
 **Decision rule (from plan.md):** if SafeLine **and** open-appsec both fail, stop and
 re-scope: swap in another engine or pivot. Record the decision and the date here.
@@ -43,6 +43,12 @@ re-scope: swap in another engine or pivot. Record the decision and the date here
      **Strict**. Only Balance and Strict block, so SafeLine has **2 blocking operating
      points per module**. That is coarse, and it is a finding in itself. Set it per module
      via CUSTOMIZE, or globally.
+     _Phase 1:_ scriptable with `docker exec safeline-mgt /app/mgt semantics <mode> m_<module>`
+     (wrapped by `wafctl set safeline sqli=strict`). The effective value lives in
+     `mgt_skynet_moudle.semantics` (site_id 0), **not** in `mgt_options.policy_group_global`.
+- _Phase 1:_ tengine crash-loops (`host not found in upstream "backend:80"`) whenever the
+  backend container is down, e.g. after a Docker Desktop restart. It recovers by itself once
+  the backend is up. `wafctl up` starts the backend first.
 - The UI shows an "Upgrade License / 7-day trial" banner. Check whether anything we use
   (semantic detection, logs) stops working after 7 days. If it does, record that here.
 
@@ -53,6 +59,32 @@ re-scope: swap in another engine or pivot. Record the decision and the date here
   critical. That coarseness is already a finding for RQ3.
 - `prevent-learn` mode learns online, so its state must be reset between runs
   (see preregistration §6).
+- **PHASE 1 RESOLUTION (2026-11-29). The Phase 0 notes below are kept as the original record.**
+  The "history-dependence" was **fail-open, not learning**:
+  1. The fail-open flags are not settable through local policy or `settings.json` (the
+     profile `agentSettings` are not picked up in standalone mode). They *are* honoured in
+     the nginx attachment config `/dev/shm/cp_nano_http_attachment_conf`, which `wafctl`
+     patches after start (`is_fail_open_mode_enabled: 0`, `is_fail_open_mode_hold_enabled: 0`),
+     then reloads nginx and verifies that every worker logs `failure mode: fail-close`.
+  2. With fail-close alone, attacks were blocked 200/200, but some benign requests were
+     blocked at ~153 ms. That was the 150 ms "hold" timeout firing. With thread timeouts raised
+     to 1000–1500 ms and the hold timeout to 3000 ms, verdicts were **identical across fixed,
+     repeated, shuffled and fresh-source (X-Forwarded-For) runs** for both models
+     (`results/phase1/repeatability*.csv`).
+  3. Corrected model picture at `confidence=high`, fail-close, mini-set:
+     - **Basic** model: 20/20 attacks blocked, 6/30 benign blocked.
+     - **Advanced** model: 18/20 attacks blocked (misses `1; DROP TABLE users--` and
+       `admin'--`), 2/30 benign blocked.
+     The Phase 0 claim "Basic misses UNION SELECT and `<script>`" was also a fail-open artifact.
+  4. The patch is lost whenever the agent rewrites the file at start. Because `ipc: host` is
+     used, `/dev/shm` outlives the container, so a stale patched file can mislead.
+     `wafctl reset` therefore always re-patches and re-verifies.
+  5. nginx's master process dies if the container starts on **existing** state volumes
+     (container restart, or Docker Desktop restart). open-appsec is therefore always started
+     fresh (`wafctl up` / `reset`). A reset takes about 1–4 minutes, mostly policy loading.
+  6. Fail-close under CPU contention produces false blocks: the benign canary failed once
+     while SafeLine was booting. Measurements run one engine at a time.
+  7. Idle CPU use is about 40% (the agent is busy even with no traffic).
 - **On first start the declarative policy is NOT applied**, even with
   `autoPolicyLoad=true`, and `open-appsec-ctl --status` shows `Last policy update: None`.
   After every fresh start, run:
