@@ -1,33 +1,35 @@
 {
-  "total": 10603,
+  "total": 11388,
   "by_class": {
-    "attack": 2215,
+    "attack": 3000,
     "benign": 8388
   },
   "attack_by_type": {
-    "sqli": 715,
+    "sqli": 1500,
     "xss": 1500
   },
   "attack_placement": {
-    "body": 1127,
-    "query": 1088
+    "query": 1523,
+    "body": 1477
   },
   "pre_dedup_per_source": {
     "seclists-sqli": 801,
+    "patt-sqli": 1181,
     "seclists-xss": 13315,
     "csic2010-benign": 36000,
     "nasa-benign": 1887748,
     "handauthored": 388
   },
   "post_dedup_primary_per_source": {
-    "seclists-sqli": 715,
+    "seclists-sqli": 607,
+    "patt-sqli": 893,
     "seclists-xss": 1500,
     "nasa-benign": 3000,
     "handauthored": 388,
     "csic2010-benign": 5000
   },
-  "cross_source_duplicates": 0,
-  "sha256": "b8ab6e584000132aecddf4bb780dcc228c8abde2a28f015d2f15685ed99f5d8f",
+  "cross_source_duplicates": 99,
+  "sha256": "a4dcc747a50de348831d78099709b9af9d92d8126b7ac55570233b3427140659",
   "caps": {
     "attack_sqli": 1500,
     "attack_xss": 1500,

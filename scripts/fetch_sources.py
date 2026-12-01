@@ -78,6 +78,25 @@ SOURCES: dict[str, dict] = {
     #     "cite": "payloadbox/sql-injection-payload-list",
     #     "urls": [("https://raw.githubusercontent.com/payloadbox/sql-injection-payload-list/master/<PATH>.txt", "payloadbox-sqli.txt")],
     # },
+    # Added 2026-12-01 to rebalance SQLi toward the ~1,500 target after payloadbox went dark and
+    # SecLists' SQLi (808 lines) ran short. PayloadsAllTheThings is MIT (verified via GitHub
+    # license API). Log this added source in preregistration.md "Deviations".
+    "patt-sqli": {
+        "pile": "attack_sqli", "kind": "auto", "license": "MIT",
+        "cite": "swisskyrepo/PayloadsAllTheThings (SQL Injection/Intruder)",
+        "urls": [
+            ("https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/master/SQL%20Injection/Intruder/Generic_UnionSelect.txt", "Generic_UnionSelect.txt"),
+            ("https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/master/SQL%20Injection/Intruder/Generic_ErrorBased.txt", "Generic_ErrorBased.txt"),
+            ("https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/master/SQL%20Injection/Intruder/Generic_TimeBased.txt", "Generic_TimeBased.txt"),
+            ("https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/master/SQL%20Injection/Intruder/Auth_Bypass.txt", "Auth_Bypass.txt"),
+            ("https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/master/SQL%20Injection/Intruder/Auth_Bypass2.txt", "Auth_Bypass2.txt"),
+            ("https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/master/SQL%20Injection/Intruder/payloads-sql-blind-MySQL-WHERE", "payloads-sql-blind-MySQL-WHERE.txt"),
+            ("https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/master/SQL%20Injection/Intruder/payloads-sql-blind-MySQL-INSERT", "payloads-sql-blind-MySQL-INSERT.txt"),
+            ("https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/master/SQL%20Injection/Intruder/payloads-sql-blind-MySQL-ORDER_BY", "payloads-sql-blind-MySQL-ORDER_BY.txt"),
+            ("https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/master/SQL%20Injection/Intruder/payloads-sql-blind-MSSQL-WHERE", "payloads-sql-blind-MSSQL-WHERE.txt"),
+            ("https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/master/SQL%20Injection/Intruder/payloads-sql-blind-MSSQL-INSERT", "payloads-sql-blind-MSSQL-INSERT.txt"),
+        ],
+    },
     "seclists-xss": {
         "pile": "attack_xss", "kind": "auto", "license": "MIT",
         "cite": "danielmiessler/SecLists",

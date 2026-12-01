@@ -147,3 +147,5 @@ recorded, **before** any RQ3 tuning.
 | Date | Deviation | Reason |
 |---|---|---|
 | _(pre-freeze)_ | open-appsec run fail-close with longer attachment timeouts (Procedure §7) | vendor-default fail-open makes results depend on laptop load; decided before any measurement |
+| 2026-12-01 | SQLi source `payload-box/sql-injection-payload-list` dropped; `swisskyrepo/PayloadsAllTheThings` (SQL Injection/Intruder, MIT) added in its place | payload-box repo contents unreachable (API + raw both 404); SecLists SQLi alone (808 lines) was too small to reach the ~1,500 target and keep SQLi/XSS balanced. Replacement is MIT-clean, verified via GitHub license API. Final: 1,500 SQLi (607 SecLists + 893 PayloadsAllTheThings) / 1,500 XSS. |
+| 2026-12-01 | CSIC 2010 normal traffic ingested from a CSV mirror (`csic_database.csv`) rather than the raw `normalTrafficTest.txt` named in the Datasets table | the raw file's canonical host is defunct; a community CSV mirror of the same dataset was used. Hash pinned in `data/sources.lock.json`; cite remains the CSIC Information Security Institute. |

@@ -23,6 +23,66 @@
     "sha256": "199109ed0f273e095da6ccd5fc9dc4cd8bb58daa06d62135e62090fea9d27488",
     "size": 20676672
   },
+  "patt-sqli/Auth_Bypass.txt": {
+    "cite": "swisskyrepo/PayloadsAllTheThings (SQL Injection/Intruder)",
+    "license": "MIT",
+    "sha256": "37c699933b6985816b53235d21efbcd89a6c3fa7538abab913bc6796ca481d9e",
+    "size": 1202
+  },
+  "patt-sqli/Auth_Bypass2.txt": {
+    "cite": "swisskyrepo/PayloadsAllTheThings (SQL Injection/Intruder)",
+    "license": "MIT",
+    "sha256": "40f2e77d466ae55f782440a8b625df8930800f7599afe5f3bb4ac648794b9291",
+    "size": 1873
+  },
+  "patt-sqli/Generic_ErrorBased.txt": {
+    "cite": "swisskyrepo/PayloadsAllTheThings (SQL Injection/Intruder)",
+    "license": "MIT",
+    "sha256": "0db851ce365ffa9042b0609f692abc5e06e39c1af175503f12a9ae58e2459b32",
+    "size": 2928
+  },
+  "patt-sqli/Generic_TimeBased.txt": {
+    "cite": "swisskyrepo/PayloadsAllTheThings (SQL Injection/Intruder)",
+    "license": "MIT",
+    "sha256": "5151d74486f125e2cea74c5a4883036680892f36df2bd9aaa40fa42ecacda810",
+    "size": 2529
+  },
+  "patt-sqli/Generic_UnionSelect.txt": {
+    "cite": "swisskyrepo/PayloadsAllTheThings (SQL Injection/Intruder)",
+    "license": "MIT",
+    "sha256": "97c0c29b5a7dd86522968f697aa945c99279a46bcfdc23abc91380b5843ddf10",
+    "size": 37386
+  },
+  "patt-sqli/payloads-sql-blind-MSSQL-INSERT.txt": {
+    "cite": "swisskyrepo/PayloadsAllTheThings (SQL Injection/Intruder)",
+    "license": "MIT",
+    "sha256": "a0b05510f01021773a34685eb0f70cc9360d64d54d8acd20ea0d85dedd8d7757",
+    "size": 6106
+  },
+  "patt-sqli/payloads-sql-blind-MSSQL-WHERE.txt": {
+    "cite": "swisskyrepo/PayloadsAllTheThings (SQL Injection/Intruder)",
+    "license": "MIT",
+    "sha256": "7d5eef5bd45c1369e3567c4c0d9998a118c4180d6660208b27b24574a0aa20ef",
+    "size": 1242
+  },
+  "patt-sqli/payloads-sql-blind-MySQL-INSERT.txt": {
+    "cite": "swisskyrepo/PayloadsAllTheThings (SQL Injection/Intruder)",
+    "license": "MIT",
+    "sha256": "e746d2830d993931f5e09048e37be9908014cb7bbc141e06a902a33ae8c88e4b",
+    "size": 6348
+  },
+  "patt-sqli/payloads-sql-blind-MySQL-ORDER_BY.txt": {
+    "cite": "swisskyrepo/PayloadsAllTheThings (SQL Injection/Intruder)",
+    "license": "MIT",
+    "sha256": "1b3243e360f0508423ce73e805d7e65a30cd664c0f30fd6af6e9e0f6c995937a",
+    "size": 1521
+  },
+  "patt-sqli/payloads-sql-blind-MySQL-WHERE.txt": {
+    "cite": "swisskyrepo/PayloadsAllTheThings (SQL Injection/Intruder)",
+    "license": "MIT",
+    "sha256": "ec1afee40908cd575d491846d3c0728e9a4d1d4e87986d161b11c98def5d3715",
+    "size": 1845
+  },
   "seclists-sqli/Generic-BlindSQLi.fuzzdb.txt": {
     "cite": "danielmiessler/SecLists",
     "license": "MIT",

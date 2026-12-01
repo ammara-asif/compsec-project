@@ -1,0 +1,20 @@
+# Normalise all text to LF on checkout, on every platform. This keeps the frozen traffic
+# manifest byte-identical so its recorded SHA-256 (data/manifest.sha256) stays valid on
+# Windows, macOS and Linux. Without this, Git's autocrlf would hand out CRLF on Windows and
+# the hash check (and build reproducibility) would fail.
+* text=auto eol=lf
+
+# Hash-critical / data files: never touch their bytes.
+data/manifest.jsonl    text eol=lf
+data/manifest.sha256   text eol=lf
+data/counts.json       text eol=lf
+data/sources.lock.json text eol=lf
+*.tsv                  text eol=lf
+*.jsonl                text eol=lf
+
+# Binary assets Git must not convert (if any ever get committed).
+*.gz  binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.pdf binary
