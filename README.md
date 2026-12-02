@@ -3,6 +3,9 @@
 A neutral comparison of architecturally different open-source WAFs at matched false-positive rates.
 See [docs/plan.md](docs/plan.md).
 
+**New here? Start with [docs/SETUP.md](docs/SETUP.md)**: a step-by-step local setup that takes
+you to all five WAFs passing the smoke test.
+
 ## Layout
 
 ```
@@ -31,8 +34,8 @@ standard library is needed.
 ## First-time setup (once per machine)
 
 ```powershell
-# 1. SafeLine secrets: copy the template and fill in random values (see comments inside)
-copy testbed\safeline\.env.example testbed\safeline\.env
+# 1. SafeLine secrets (generates testbed\safeline\.env with random values; never commit it)
+python scripts/setup_safeline_env.py
 
 # 2. Optional: open-appsec Advanced ML model (free, needs a my.openappsec.io login).
 #    Save it as testbed\openappsec\models\advanced\open-appsec-advanced-model.tgz
