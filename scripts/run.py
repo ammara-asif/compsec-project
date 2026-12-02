@@ -31,7 +31,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
-from integrity import canonical_sha, check_manifest_hash, is_manifest, prereg_frozen
+from integrity import canonical_sha, check_manifest_hash, is_manifest, prereg_frozen, split_matches
 from traffic_schema import ATTACK_TYPES, CLASSES, Request, read_jsonl
 from wafbench_common import (BACKEND_PORT, CANARY_ATTACK, CANARY_BENIGN, ENGINES, ROOT,
                              Result, run as sh, send)
@@ -88,6 +88,10 @@ def gate(path: Path, engine: str) -> list[str]:
             if not frozen:
                 raise GateError(f"refusing to replay the frozen manifest through a WAF: {why}. "
                                 "Freeze the pre-registration first (data/README.md step 5).")
+            notes.append(why)
+            ok, why = split_matches(hc.expected)
+            if not ok:
+                raise GateError(why)
             notes.append(why)
     return notes
 

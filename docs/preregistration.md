@@ -1,12 +1,11 @@
 # Pre-registration
 
-**Status:** FROZEN. Both team members agree on it; it was frozen with a git commit before any
+**Status:** FROZEN. All team members agree on it; it was frozen with a git commit before any
 traffic was replayed. The commit hash and date below are the registration timestamp. After the
 freeze, deviations are allowed but must be listed under "Deviations", each with a reason, and
 reported in the paper.
 
 - Registered on: 2026-12-01, commit `3682c6f`
-- Authors: _<names>_
 
 ## Research questions
 
@@ -148,4 +147,5 @@ recorded, **before** any RQ3 tuning.
 |---|---|---|
 | _(pre-freeze)_ | open-appsec run fail-close with longer attachment timeouts (Procedure §7) | vendor-default fail-open makes results depend on laptop load; decided before any measurement |
 | 2026-12-01 | SQLi source `payload-box/sql-injection-payload-list` dropped; `swisskyrepo/PayloadsAllTheThings` (SQL Injection/Intruder, MIT) added in its place | payload-box repo contents unreachable (API + raw both 404); SecLists SQLi alone (808 lines) was too small to reach the ~1,500 target and keep SQLi/XSS balanced. Replacement is MIT-clean, verified via GitHub license API. Final: 1,500 SQLi (607 SecLists + 893 PayloadsAllTheThings) / 1,500 XSS. |
+| 2026-12-03 | Clarification (not a change of method): `data/split.json` regenerated from the frozen manifest (`a4dcc747…`). The first `split.json` (commit `30a82d8`) had been built from the pre-rebalance manifest (`b8ab6e58…`), whose id names were reused for different requests in the rebuild | the split is fully determined by Procedure §4 (method + seed 20261129), so regenerating it reproduces exactly the pre-registered split; no WAF replay of the manifest had happened yet. `run.py`/`score.py` now refuse a split that does not match the manifest hash. |
 | 2026-12-01 | CSIC 2010 normal traffic ingested from a CSV mirror (`csic_database.csv`) rather than the raw `normalTrafficTest.txt` named in the Datasets table | the raw file's canonical host is defunct; a community CSV mirror of the same dataset was used. Hash pinned in `data/sources.lock.json`; cite remains the CSIC Information Security Institute. |

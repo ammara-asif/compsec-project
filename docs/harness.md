@@ -106,8 +106,9 @@ committed file. Commit `split.json` together with the freeze.
   formulas, Wilson reference values, FPR≠FDR on imbalanced data, errors excluded or as
   blocks, last-attempt rule, split filtering, window re-run/abort logic (fake sender),
   baseline rules, seed→order determinism, gates and CRLF handling.
-- **Backend dry run** on the full manifest: 10,603 sent, **0 errors**, all allowed, **193 req/s**
-  (55 s). Every record is sendable as-is.
+- **Backend dry run** on the *pre-rebalance* manifest (10,603 requests): **0 errors**, all
+  allowed, **193 req/s** (55 s). **To redo on the frozen manifest** (11,388 requests, `a4dcc747…`):
+  `python scripts/run.py --engine backend --traffic data/manifest.jsonl`. It needs Docker running.
 - **Gate:** `run.py --engine modsec --traffic data/manifest.jsonl` is refused while the
   pre-registration is unfrozen.
 - **Sanity check (plan 3.3)**, `tests/sanity_traffic.jsonl`: 10 obvious attacks (5 SQLi, 5 XSS)

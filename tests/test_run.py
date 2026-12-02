@@ -138,6 +138,23 @@ class TestOrderAndGates(unittest.TestCase):
             m.write_bytes(b'{"a": 2}\n{"b": 2}\n')
             self.assertFalse(integrity.check_manifest_hash(m, sha).ok)
 
+    def test_stale_split_detected(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d, "split.json")
+            p.write_text('{"manifest_sha256": "aaaa", "tune": [], "test": []}')
+            self.assertTrue(integrity.split_matches("aaaa", p)[0])
+            self.assertFalse(integrity.split_matches("bbbb", p)[0])
+            self.assertFalse(integrity.split_matches("aaaa", Path(d, "missing.json"))[0])
+
+    def test_gate_refuses_stale_split_once_frozen(self):
+        good = mock.Mock(ok=True, exact=True, note="hash verified", expected="abc")
+        with mock.patch.object(run, "is_manifest", return_value=True), \
+             mock.patch.object(run, "check_manifest_hash", return_value=good), \
+             mock.patch.object(run, "prereg_frozen", return_value=(True, "frozen")), \
+             mock.patch.object(run, "split_matches", return_value=(False, "stale")):
+            with self.assertRaises(run.GateError):
+                run.gate(Path("x"), "modsec")
+
     def test_prereg_frozen_detection(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d, "prereg.md")

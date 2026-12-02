@@ -71,6 +71,21 @@ def prereg_frozen(prereg: Path = PREREG) -> tuple[bool, str]:
     return True, f"pre-registration frozen: {value}"
 
 
+def split_matches(manifest_sha: str, split_path: Path | None = None) -> tuple[bool, str]:
+    """The benign tune/test split must have been built from THIS manifest. (A rebuilt
+    manifest can reuse the same id names for different requests, so a stale split silently
+    mis-assigns halves and sources.)"""
+    import json
+    split_path = split_path or (MANIFEST.parent / "split.json")
+    if not split_path.exists():
+        return False, "data/split.json missing: run scripts/make_split.py"
+    got = json.loads(split_path.read_text(encoding="utf-8")).get("manifest_sha256", "")
+    if got != manifest_sha:
+        return False, (f"data/split.json was built from manifest {got[:12]}..., not the frozen "
+                       f"{manifest_sha[:12]}...: re-run scripts/make_split.py")
+    return True, "split.json matches the manifest"
+
+
 def is_manifest(path: Path) -> bool:
     try:
         return path.resolve() == MANIFEST.resolve()

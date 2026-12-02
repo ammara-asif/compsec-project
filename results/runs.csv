@@ -7,3 +7,4 @@ run_id,status,engine,config,seed,traffic,traffic_sha256,n_records,n_sent,errors,
 20261201T173317_openappsec_basic-high_s1,complete,openappsec,basic-high,1,tests\sanity_traffic.jsonl,c483ab12ee00b7dafb39f23fcabeaedc7285daca34e1d5bf62a4b3d9bb2586dc,20,20,0,0,0,19.7,1.0,2026-12-01T17:33:17+00:00,sanity
 20261201T173413_openappsec_advanced-high_s1,complete,openappsec,advanced-high,1,tests\sanity_traffic.jsonl,c483ab12ee00b7dafb39f23fcabeaedc7285daca34e1d5bf62a4b3d9bb2586dc,20,20,0,0,0,20.0,1.0,2026-12-01T17:34:13+00:00,sanity
 20261201T173552_modsec_pl1-t5_s1,complete,modsec,pl1-t5,1,tests\sanity_traffic.jsonl,c483ab12ee00b7dafb39f23fcabeaedc7285daca34e1d5bf62a4b3d9bb2586dc,20,20,0,0,0,19.5,1.0,2026-12-01T17:35:52+00:00,sanity-repeat
+20261202T194044_backend_nowaf_s1,aborted,backend,nowaf,1,data\manifest.jsonl,a4dcc747a50de348831d78099709b9af9d92d8126b7ac55570233b3427140659,11388,0,0,0,0,0.0,282.9,2026-12-02T19:40:44+00:00,client dry run (frozen manifest)
