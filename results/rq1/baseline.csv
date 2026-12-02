@@ -1,0 +1,13 @@
+engine,config,scope,slice,detection,fpr,fdr,accuracy,err_rate,n
+modsec,pl1-t5,pooled,all,0.896333,0.014664,0.043741,0.96189,0.0,11388
+coraza,pl1-t5,pooled,all,0.896333,0.009657,0.029242,0.965578,0.0,11388
+modsec,pl1-t5,attack_type,sqli,0.815333,,0.0,0.815333,0.0,1500
+modsec,pl1-t5,attack_type,xss,0.977333,,0.0,0.977333,0.0,1500
+coraza,pl1-t5,attack_type,sqli,0.815333,,0.0,0.815333,0.0,1500
+coraza,pl1-t5,attack_type,xss,0.977333,,0.0,0.977333,0.0,1500
+modsec,pl1-t5,benign_source,csic2010-benign,,0.0002,1.0,0.9998,0.0,5000
+modsec,pl1-t5,benign_source,handauthored,,0.180412,1.0,0.819588,0.0,388
+modsec,pl1-t5,benign_source,nasa-benign,,0.017333,1.0,0.982667,0.0,3000
+coraza,pl1-t5,benign_source,csic2010-benign,,0.0002,1.0,0.9998,0.0,5000
+coraza,pl1-t5,benign_source,handauthored,,0.177835,1.0,0.822165,0.0,388
+coraza,pl1-t5,benign_source,nasa-benign,,0.003667,1.0,0.996333,0.0,3000

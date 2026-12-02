@@ -116,6 +116,13 @@ def sl_compose(*args: str, timeout: float = 600):
     return run([*SL_COMPOSE, *args], cwd=SAFELINE_DIR, timeout=timeout)
 
 
+def safeline_configured() -> bool:
+    """SafeLine's compose needs install-time vars (SUBNET_PREFIX, POSTGRES_PASSWORD, image
+    tags) from SAFELINE_DIR/.env. Without that file `docker compose` can't even interpolate,
+    so any sl_compose call errors. Treat a missing .env as 'SafeLine not installed here'."""
+    return (SAFELINE_DIR / ".env").exists() and (SAFELINE_DIR / "docker-compose.yaml").exists()
+
+
 # ---------------------------------------------------------------- CRS engines + NAXSI
 def container_env(container: str) -> dict[str, str]:
     out = run(["docker", "inspect", "-f", "{{json .Config.Env}}", container]).stdout
@@ -333,7 +340,10 @@ def cmd_up(engines: list[str]) -> None:
 
 def cmd_down(engines: list[str]) -> None:
     if "safeline" in engines:
-        sl_compose("stop")
+        if safeline_configured():
+            sl_compose("stop")
+        else:
+            log("skipping safeline stop: not installed here (no safeline/.env)")
     main = [e for e in engines if e in MAIN_SERVICES]
     if main:
         compose("stop", *main)
