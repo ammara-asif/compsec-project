@@ -23,7 +23,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-from integrity import canonical_sha
+from integrity import canonical_sha, split_matches
 from metrics import ERROR_RATE_FLAG, confusion, final_verdicts, rates
 from traffic_schema import DATA, Request, read_jsonl
 from wafbench_common import ROOT
@@ -132,6 +132,11 @@ def main(argv: list[str] | None = None) -> int:
         labels = traffic_cache[meta["traffic"]]
         raw = [json.loads(l) for l in (RAW_DIR / f"{meta['run_id']}.jsonl").read_text(encoding="utf-8").splitlines() if l]
         use_split = split_of if meta["traffic"].replace("\\", "/") == "data/manifest.jsonl" else None
+        if use_split is not None:
+            ok, why = split_matches(meta["traffic_sha256"])
+            if not ok:
+                print(f"SKIP {meta['run_id']}: {why}")
+                continue
         rows = score_run(meta, raw, labels, use_split)
         all_rows += rows
         p = next(r for r in rows if r["split"] == "all" and r["scope"] == "pooled")

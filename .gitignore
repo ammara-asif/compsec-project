@@ -2,7 +2,10 @@
 __pycache__/
 *.pyc
 .venv/
-results/raw/
+# Raw per-request logs are large (~4 MB/run): keep them out of git (back them up separately).
+# The per-run *.meta.json files ARE committed: they are the provenance record (image digests,
+# host, git commit, canary baseline, replay rate) for every number in results/.
+results/raw/*.jsonl
 *.log
 testbed/openappsec/models/advanced/
 

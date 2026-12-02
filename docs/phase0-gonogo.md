@@ -153,7 +153,8 @@ re-scope: swap in another engine or pivot. Record the decision and the date here
 - [x] open-appsec Advanced model added and its hash recorded (2026-11-29)
 - [x] `definitions.md` agreed by both members (2026-11-29; this tick was reverted by the
   phase-2 merge and restored on 2026-12-01)
-- [ ] `preregistration.md` agreed — datasets table drafted and licenses verified (2026-11-29);
-  still needs both members to agree and sign off
+- [x] `preregistration.md` agreed and frozen: registered 2026-12-01 at commit `3682c6f`
+  (manifest `a4dcc747…`, 11,388 requests). `split.json` was regenerated for that manifest on
+  2026-12-03; see the Deviations table.
 - [x] Image digests recorded in `versions.md`
 - [ ] Docs committed (this commit is the pre-registration timestamp)

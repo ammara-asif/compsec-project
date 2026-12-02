@@ -55,25 +55,46 @@ def fnum(s: str):
         return s
 
 
+def dedupe_latest(rows: list[dict]) -> list[dict]:
+    """Keep only the latest run per (engine, config, seed). run_ids start with a UTC timestamp,
+    so the lexicographically largest is the newest. Earlier same-seed runs (re-runs after an
+    abort, accidental duplicates) must not be averaged in as if they were extra seeds."""
+    latest: dict[tuple, str] = {}
+    for r in rows:
+        k = (r["engine"], r["config"], r["seed"])
+        if r["run_id"] > latest.get(k, ""):
+            latest[k] = r["run_id"]
+    keep = set(latest.values())
+    return [r for r in rows if r["run_id"] in keep]
+
+
 def agg_seeds(rows: list[dict]) -> dict:
-    """Average a rate across seeds; report the spread. rows share engine/config/split/scope/slice."""
+    """Combine one cell (same engine/config/split/scope/slice) across seeds.
+
+    Point estimates = mean over seeds. Counts and the 95% Wilson CI come from ONE
+    representative run (the lowest seed), because every seed replays the same requests:
+    pooling counts would treat repeats as independent (CI far too narrow), and averaging
+    CI bounds has no statistical meaning. Seed-to-seed variation is reported as a range and
+    an `identical` flag instead."""
     def mean_of(col):
         xs = [fnum(r[col]) for r in rows if fnum(r[col]) is not None]
         return statistics.fmean(xs) if xs else None
-    seeds = sorted({r["seed"] for r in rows})
+    rows = sorted(rows, key=lambda r: int(r["seed"]))
+    rep = rows[0]
     tprs = [fnum(r["tpr"]) for r in rows if fnum(r["tpr"]) is not None]
     fprs = [fnum(r["fpr"]) for r in rows if fnum(r["fpr"]) is not None]
-    first = rows[0]
+    counts = {(r["tp"], r["fp"], r["tn"], r["fn"], r["errors"]) for r in rows}
     return {
-        "n_seeds": len(seeds), "seeds": ",".join(seeds),
-        "tpr": mean_of("tpr"), "tpr_lo": mean_of("tpr_lo"), "tpr_hi": mean_of("tpr_hi"),
+        "n_seeds": len(rows), "seeds": ",".join(r["seed"] for r in rows),
+        "identical": len(counts) == 1,
+        "tpr": mean_of("tpr"), "tpr_lo": fnum(rep["tpr_lo"]), "tpr_hi": fnum(rep["tpr_hi"]),
         "tpr_range": (min(tprs), max(tprs)) if tprs else None,
-        "fpr": mean_of("fpr"), "fpr_lo": mean_of("fpr_lo"), "fpr_hi": mean_of("fpr_hi"),
+        "fpr": mean_of("fpr"), "fpr_lo": fnum(rep["fpr_lo"]), "fpr_hi": fnum(rep["fpr_hi"]),
         "fpr_range": (min(fprs), max(fprs)) if fprs else None,
         "fdr": mean_of("fdr"), "precision": mean_of("precision"), "accuracy": mean_of("accuracy"),
-        "n": first["n"], "tp": first["tp"], "fp": first["fp"], "tn": first["tn"],
-        "fn": first["fn"], "errors": first["errors"], "err_rate": fnum(first["err_rate"]),
-        "flag": first["flag_high_error"] == "1",
+        "n": rep["n"], "tp": rep["tp"], "fp": rep["fp"], "tn": rep["tn"],
+        "fn": rep["fn"], "errors": rep["errors"], "err_rate": max(fnum(r["err_rate"]) or 0 for r in rows),
+        "flag": any(r["flag_high_error"] == "1" for r in rows),
     }
 
 
@@ -96,30 +117,43 @@ def ci(lo, hi, nd=2):
     return f" [{100*lo:.{nd}f},{100*hi:.{nd}f}]"
 
 
+def seeds_note(m: dict) -> str:
+    if m["n_seeds"] == 1:
+        return "1"
+    if m["identical"]:
+        return f"{m['n_seeds']} (identical)"
+    lo, hi = m["tpr_range"] or (None, None)
+    flo, fhi = m["fpr_range"] or (None, None)
+    return f"{m['n_seeds']} (det {pct(lo)}–{pct(hi)}, FPR {pct(flo,3)}–{pct(fhi,3)})"
+
+
 # ----------------------------------------------------------------- 4.1 baseline
 def baseline(rows: list[dict]) -> tuple[str, list[dict]]:
     g = group(rows, split="all")
     lines = ["# RQ1 - baseline at vendor defaults (plan.md 4.1)", "",
              "Detection rate = TPR = TP/(TP+FN). FPR = FP/(FP+TN). Both over the full frozen",
-             "corpus; 95% Wilson intervals in brackets. Each engine at its default operating",
-             "point; open-appsec reported for both models (preregistration.md).", "",
+             "corpus; 95% Wilson intervals in brackets (from the seed-1 run: every seed replays",
+             "the same requests). Values are means over seeds; the Seeds column says how many",
+             "seeds ran and whether their verdict counts were identical. Each engine at its",
+             "default operating point; open-appsec reported for both models (preregistration.md).", "",
              "## Pooled", "",
-             "| Engine | Config | Detection % [95% CI] | FPR % [95% CI] | Err % | n |",
-             "|---|---|---|---|---|---|"]
+             "| Engine | Config | Detection % [95% CI] | FPR % [95% CI] | Err % | n | Seeds |",
+             "|---|---|---|---|---|---|---|"]
     csv_rows = []
     for eng in ENGINE_ORDER:
         for cfg in DEFAULT_CONFIG.get(eng, ()):
             m = g.get((eng, cfg, "pooled", "all"))
             if not m:
-                lines.append(f"| {eng} | {cfg} | _no run_ | | | |")
+                lines.append(f"| {eng} | {cfg} | _no run_ | | | | |")
                 continue
             flag = "  **HIGH-ERROR**" if m["flag"] else ""
             lines.append(f"| {eng} | {cfg} | {pct(m['tpr'])}{ci(m['tpr_lo'], m['tpr_hi'])} "
                          f"| {pct(m['fpr'],3)}{ci(m['fpr_lo'], m['fpr_hi'],3)} "
-                         f"| {pct(m['err_rate'],2)}{flag} | {m['n']} |")
+                         f"| {pct(m['err_rate'],2)}{flag} | {m['n']} | {seeds_note(m)} |")
             csv_rows.append({"engine": eng, "config": cfg, "scope": "pooled", "slice": "all",
                              "detection": m["tpr"], "fpr": m["fpr"], "fdr": m["fdr"],
-                             "accuracy": m["accuracy"], "err_rate": m["err_rate"], "n": m["n"]})
+                             "accuracy": m["accuracy"], "err_rate": m["err_rate"], "n": m["n"],
+                             "n_seeds": m["n_seeds"], "identical_across_seeds": m["identical"]})
 
     for scope, title, slices in [("attack_type", "By attack type (detection rate)", ["sqli", "xss"]),
                                  ("benign_source", "By benign source (FPR)", None)]:
@@ -266,6 +300,48 @@ def svg_scatter(curves: dict[str, list[tuple[float, float]]], title: str, w=560,
     return "".join(parts) + "</svg>"
 
 
+# ----------------------------------------------------------------- cross-machine check
+CROSSCHECK_IN = OUT / "crosscheck_teammate.csv"
+COUNT_COLS = ("tp", "fp", "tn", "fn", "errors")
+
+
+def crosscheck(rows: list[dict], ref_path: Path) -> str:
+    """Compare an independent machine's runs (frozen copy of their split=all rows) with ours,
+    per (engine, config, seed, scope, slice). Deterministic engines on the same frozen
+    traffic must give IDENTICAL counts on any machine: a reproducibility result."""
+    with ref_path.open(encoding="utf-8") as f:
+        ref = list(csv.DictReader(f))
+    ours = {(r["engine"], r["config"], r["seed"], r["scope"], r["slice"]): r
+            for r in rows if r["split"] == "all"}
+    lines = ["# Cross-machine reproducibility check", "",
+             f"Reference: `{ref_path.name}` (the teammate's runs on a different laptop, frozen from",
+             "commit `c5c4ded`, full-corpus rows only). Ours: the same engine/config/seed on this",
+             "machine. Counts must match exactly for deterministic engines.", "",
+             "| Engine | Config | Seed | Slices compared | Identical | Differences |",
+             "|---|---|---|---|---|---|"]
+    by_cfg: dict[tuple, list] = defaultdict(list)
+    for r in ref:
+        by_cfg[(r["engine"], r["config"], r["seed"])].append(r)
+    total_bad = 0
+    for (eng, cfg, seed), refs in sorted(by_cfg.items()):
+        diffs, compared = [], 0
+        for r in refs:
+            o = ours.get((eng, cfg, seed, r["scope"], r["slice"]))
+            if o is None:
+                continue
+            compared += 1
+            d = {c: (r[c], o[c]) for c in COUNT_COLS if r[c] != o[c]}
+            if d:
+                diffs.append(f"{r['scope']}/{r['slice']}: " +
+                             ", ".join(f"{c} {a}→{b}" for c, (a, b) in d.items()))
+        total_bad += len(diffs)
+        status = "_not run here yet_" if compared == 0 else ("yes" if not diffs else "**NO**")
+        lines.append(f"| {eng} | {cfg} | {seed} | {compared}/{len(refs)} | {status} | "
+                     f"{'; '.join(diffs) if diffs else ''} |")
+    lines += ["", f"**Result:** {'all compared slices identical' if total_bad == 0 else f'{total_bad} slice(s) differ'}."]
+    return "\n".join(lines) + "\n"
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--metrics", type=Path, default=ROOT / "results" / "metrics.csv")
@@ -276,15 +352,20 @@ def main(argv: list[str] | None = None) -> int:
     rows = [r for r in rows if r["traffic"].replace("\\", "/").endswith("data/manifest.jsonl")]
     if not rows:
         raise SystemExit("no runs over data/manifest.jsonl in the metrics file.")
+    rows = dedupe_latest(rows)
     OUT.mkdir(parents=True, exist_ok=True)
 
     base_md, base_csv = baseline(rows)
     (OUT / "baseline.md").write_text(base_md, encoding="utf-8", newline="\n")
     with (OUT / "baseline.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=["engine", "config", "scope", "slice", "detection",
-                                          "fpr", "fdr", "accuracy", "err_rate", "n"])
+                                          "fpr", "fdr", "accuracy", "err_rate", "n",
+                                          "n_seeds", "identical_across_seeds"])
         w.writeheader()
         w.writerows(base_csv)
+
+    if CROSSCHECK_IN.exists():
+        (OUT / "crosscheck.md").write_text(crosscheck(rows, CROSSCHECK_IN), encoding="utf-8", newline="\n")
 
     rec_md, headline, by_src = reconciliation(rows)
     (OUT / "reconciliation.md").write_text(rec_md, encoding="utf-8", newline="\n")

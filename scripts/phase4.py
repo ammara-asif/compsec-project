@@ -37,11 +37,14 @@ MANIFEST = ROOT / "data" / "manifest.jsonl"
 
 # Engines at their vendor default. open-appsec is listed twice: the model (basic/advanced) is
 # not a sensitivity knob, so both are "default" operating points and both are reported (prereg).
+# EVERY job sets its operating point explicitly: knob state persists between runs (testbed/.env,
+# SafeLine's DB), so a job without --set would silently inherit whatever the previous job left,
+# e.g. seed 2's "default" ModSecurity run would start at PL4 from seed 1's sweep.
 DEFAULT_BASELINE: list[tuple[str, list[str], str]] = [
-    ("modsec", [], "default PL1/threshold5"),
-    ("coraza", [], "default PL1/threshold5"),
-    ("naxsi", [], "default threshold8"),
-    ("safeline", [], "default (Balance)"),
+    ("modsec", ["pl=1", "threshold=5"], "default PL1/threshold5"),
+    ("coraza", ["pl=1", "threshold=5"], "default PL1/threshold5"),
+    ("naxsi", ["threshold=8"], "default threshold8"),
+    ("safeline", ["all=default"], "default (Balance)"),
     ("openappsec", ["model=basic", "confidence=high"], "default, basic model"),
     ("openappsec", ["model=advanced", "confidence=high"], "default, advanced model"),
 ]
@@ -70,18 +73,15 @@ class Job:
 
 
 def build_matrix(engines: set[str], seeds: list[int], pl_sweep: bool) -> list[Job]:
-    jobs: list[Job] = []
-    for seed in seeds:
-        for engine, assigns, label in DEFAULT_BASELINE:
-            if engine in engines:
-                jobs.append(Job(engine, assigns, seed, f"RQ1 baseline: {label}"))
-        if pl_sweep:
-            for engine in CRS_ENGINES:
-                if engine in engines:
-                    for pl in PL_SWEEP:
-                        jobs.append(Job(engine, [f"pl={pl}"], seed,
-                                        f"RQ1 PL sweep: PL{pl}/threshold5"))
-    return jobs
+    # Config-major order (all seeds of one config back to back): each engine is brought up
+    # once instead of once per seed, which saves the solo stop/start churn (SafeLine ~1 min).
+    # Correctness does not depend on order: every job sets its operating point explicitly.
+    configs: list[tuple[str, list[str], str]] = [
+        (e, a, f"RQ1 baseline: {lbl}") for e, a, lbl in DEFAULT_BASELINE if e in engines]
+    if pl_sweep:
+        configs += [(e, [f"pl={pl}", "threshold=5"], f"RQ1 PL sweep: PL{pl}/threshold5")
+                    for e in CRS_ENGINES if e in engines for pl in PL_SWEEP]
+    return [Job(e, a, seed, lbl) for e, a, lbl in configs for seed in seeds]
 
 
 def main(argv: list[str] | None = None) -> int:
