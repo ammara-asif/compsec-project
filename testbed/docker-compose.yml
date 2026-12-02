@@ -30,6 +30,9 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    # Published ONLY for the harness's client-side dry run (run.py --engine backend), which
+    # checks every traffic record is sendable without going through any WAF.
+    ports: ["127.0.0.1:8000:80"]
     networks: [wafnet]
 
   modsec:

@@ -151,7 +151,8 @@ re-scope: swap in another engine or pivot. Record the decision and the date here
 
 - [x] All engines GO (2026-11-29). **Decision: proceed with all 5 engines, no re-scope.**
 - [x] open-appsec Advanced model added and its hash recorded (2026-11-29)
-- [ ] `definitions.md` agreed by both members
+- [x] `definitions.md` agreed by both members (2026-11-29; this tick was reverted by the
+  phase-2 merge and restored on 2026-12-01)
 - [ ] `preregistration.md` agreed — datasets table drafted and licenses verified (2026-11-29);
   still needs both members to agree and sign off
 - [x] Image digests recorded in `versions.md`

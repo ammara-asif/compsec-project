@@ -24,6 +24,9 @@ ENGINES: dict[str, int] = {
     "safeline": 8004,
     "openappsec": 8005,
 }
+# The backend published directly (no WAF): used only for the client-side dry run, which
+# proves every traffic record is sendable without revealing any WAF verdicts.
+BACKEND_PORT = 8000
 
 # NAXSI's scanner rules block non-browser User-Agents (e.g. curl), so always send one.
 BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
@@ -36,10 +39,17 @@ class Result:
     status: int | None
     latency_ms: float
     detail: str
+    body_len: int = 0       # response body size in bytes
+    snippet: str = ""       # first 200 bytes of a NON-backend response (block pages, errors)
+
+
+# 127.0.0.1, not "localhost": on Windows "localhost" tries IPv6 ::1 first, and for a port
+# published on IPv4 only that costs ~2 s per connection before falling back (Phase 3 finding).
+DEFAULT_HOST = "127.0.0.1"
 
 
 def send(port: int, method: str, path: str, body: str | bytes | None = None,
-         headers: dict[str, str] | None = None, host: str = "localhost",
+         headers: dict[str, str] | None = None, host: str = DEFAULT_HOST,
          timeout: float = 10.0) -> Result:
     """Send one request and classify it per docs/definitions.md.
 
@@ -57,14 +67,16 @@ def send(port: int, method: str, path: str, body: str | bytes | None = None,
     try:
         conn.request(method, path, body=body, headers=h)
         resp = conn.getresponse()
-        resp.read()
+        data = resp.read()
         ms = (time.perf_counter() - t0) * 1000
         reached = resp.getheader(BACKEND_MARKER) == "1"
+        snippet = "" if reached else data[:200].decode("utf-8", "replace")
         if reached and resp.status == 200:
-            return Result("allow", resp.status, ms, "backend reached")
+            return Result("allow", resp.status, ms, "backend reached", len(data))
         if resp.status == 403 and not reached:
-            return Result("block", resp.status, ms, "403 from WAF")
-        return Result("error", resp.status, ms, f"unexpected (backend_reached={reached})")
+            return Result("block", resp.status, ms, "403 from WAF", len(data), snippet)
+        return Result("error", resp.status, ms, f"unexpected (backend_reached={reached})",
+                      len(data), snippet)
     except (ConnectionResetError, http.client.RemoteDisconnected, BrokenPipeError) as e:
         return Result("block", None, (time.perf_counter() - t0) * 1000, f"reset ({type(e).__name__})")
     except (ConnectionRefusedError, TimeoutError, OSError) as e:

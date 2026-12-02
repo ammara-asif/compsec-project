@@ -11,6 +11,8 @@ testbed/           docker-compose.yml (backend + modsec/coraza/naxsi/open-appsec
 testbed/safeline/  SafeLine CE (separate compose project; official file + local override)
 scripts/           wafctl.py (control), smoke_test.py, repeatability.py, wafbench_common.py
 scripts/           fetch_sources.py, build_traffic.py, validate_attacks.py (Phase 2 traffic)
+scripts/           run.py, score.py, metrics.py, integrity.py, make_split.py (Phase 3 harness)
+tests/             unit tests + sanity_traffic.jsonl
 data/              benign_handauthored.tsv + (once frozen) manifest.jsonl, hash, counts
 results/phase1/    repeatability + knob-effect checks
 ```
@@ -76,6 +78,21 @@ python scripts/build_traffic.py                   # wrap -> dedup -> manifest.js
 python scripts/validate_attacks.py --sample       # n=200 validation worksheet (then --report)
 python scripts/validate_attacks.py --overlap      # CRS-overlap bias check
 ```
+
+## Phase 3 — replay and score
+
+Full description, log formats and the sanity results: [docs/harness.md](docs/harness.md).
+
+```powershell
+python -m unittest discover tests                                  # harness unit tests
+python scripts/run.py --engine backend --traffic data/manifest.jsonl # client dry run (no WAF)
+python scripts/run.py --engine modsec --traffic tests/sanity_traffic.jsonl --canary-every 5
+python scripts/run.py --engine modsec --traffic data/manifest.jsonl --seed 1 [--set pl=2 threshold=7]
+python scripts/score.py                                            # -> results/metrics.csv
+```
+
+`run.py` stops the other engines (solo), resets the engine under test, and **refuses to replay
+`data/manifest.jsonl` through a WAF until the pre-registration is frozen**.
 
 **Rules:**
 - Never run `docker compose down -v` in `testbed/safeline`. It deletes the SafeLine site,

@@ -1,0 +1,140 @@
+# Replay harness and scorer (Phase 3)
+
+Two scripts turn the frozen traffic into numbers: `run.py` replays a traffic file through one
+engine and logs every verdict raw, and `score.py` turns raw logs into metric tables. Every
+metric follows `definitions.md` exactly (implemented once, in `scripts/metrics.py`; the
+blocked/allowed rule is implemented once, in `wafbench_common.send`).
+
+## Quick reference
+
+```powershell
+python scripts/make_split.py                      # freeze the benign tune/test split (once)
+python scripts/run.py --engine modsec --traffic data/manifest.jsonl --seed 1
+python scripts/run.py --engine modsec --traffic data/manifest.jsonl --seed 1 --set pl=2 threshold=7
+python scripts/run.py --engine openappsec --traffic data/manifest.jsonl --set model=advanced confidence=medium
+python scripts/run.py --engine backend --traffic data/manifest.jsonl   # client dry run, no WAF
+python scripts/score.py                            # -> results/metrics.csv
+python -m unittest discover tests                  # harness unit tests (no Docker needed)
+```
+
+## What `run.py` does
+
+1. **Gates** (it refuses to run, with exit code 3):
+   - every record is valid: unique `id`, class `attack|benign`, `attack_type` is `na` iff benign
+   - for `data/manifest.jsonl`, the SHA-256 must match `data/manifest.sha256`. A CRLF checkout is
+     accepted only if it matches after CRLF→LF normalisation, and a warning is printed.
+   - for `data/manifest.jsonl` through a **WAF**: `preregistration.md` must be frozen
+     (`Registered on:` filled in). The backend dry run is exempt because it shows no WAF results.
+2. **Setup** via `wafctl`:
+   - **solo**: the other engines are stopped (preregistration §6)
+   - `--set` is applied and verified
+   - **reset** to a fresh state with a canary gate
+   - `--no-solo` and `--no-reset` exist for development only
+3. **Canary baseline.** The verdicts of the canary pair (`' OR 1=1--`, `hello world`) at this
+   operating point, taken from 3 identical, error-free checks. A baseline is used instead of a
+   fixed expectation because a strict setting legitimately blocks the benign canary and a
+   lenient one legitimately lets the attack canary through.
+4. **Replay.**
+   - All records are interleaved in `random.Random(seed)` order (the `order_hash` is recorded)
+     and sent one at a time.
+   - After every window of `--canary-every` requests (default 50), the canary pair must still
+     match the baseline. If it does not, the window is **flagged**, the harness waits until the
+     engine is back at its baseline, and the window is **re-run** (attempt 2, 3).
+   - If a window still fails after 3 attempts, the run **aborts**.
+   - Superseded attempts stay in the raw log. The scorer uses the last attempt.
+5. **Outputs.**
+   - `results/raw/<run_id>.jsonl` (git-ignored)
+   - `results/raw/<run_id>.meta.json`
+   - one row in `results/runs.csv`
+
+`run_id = <UTC yyyymmddThhmmss>_<engine>_<config>_s<seed>`, e.g.
+`20261201T172906_modsec_pl1-t5_s1`, `..._openappsec_advanced-high_s1`,
+`..._safeline_sqli-default_xss-default_s1`.
+
+### Raw log (`results/raw/<run_id>.jsonl`, one line per request sent)
+
+| field | meaning |
+|---|---|
+| `run_id, seq` | run and global send order (canaries included) |
+| `id` | traffic record id, or `canary_a` / `canary_b` |
+| `window, attempt` | canary window index; attempt > 1 means the window was re-run |
+| `verdict` | `allow` / `block` / `error`, per definitions.md |
+| `status, latency_ms, ts` | HTTP status (null on reset), client-side latency, UTC timestamp |
+| `detail` | e.g. `403 from WAF`, `reset (ConnectionResetError)`, `unexpected (...)` |
+| `body_len, snippet` | response size; first 200 bytes of any non-backend response (block pages) |
+
+### Meta (`<run_id>.meta.json`)
+
+- engine, port, `config` (knob values; open-appsec model and fail-close state), seed
+- traffic path and its LF-normalised SHA-256, `order_hash`, `canary_baseline`, gate notes
+- solo/reset/limit flags
+- image tags and digests of the engine's containers, git commit and dirty flag,
+  Docker version/memory/CPUs, Python and platform
+- status (`complete` / `aborted`, with error)
+- counts: sent, errors, canary failures, windows re-run
+- **replay rate** (`req_per_s`, which the pre-registration requires to be reported) and duration
+
+## What `score.py` does
+
+For each **complete** run (`--include-aborted` for development):
+1. Re-verify that the traffic file still has the SHA-256 recorded in meta (otherwise the run is skipped).
+2. Collapse to the final verdict per id (last attempt; canaries are not scored).
+3. Join with the labels and, for manifest runs, with `data/split.json`.
+4. Emit one row per run × split × scope × slice to `results/metrics.csv`.
+
+| column | meaning |
+|---|---|
+| `split` | `all`, `tune`, `test`. Only the **benign** side is split; every split contains all attacks |
+| `scope, slice` | `pooled/all`; `benign_source/<source>`; `attack_type/sqli\|xss`; `placement/query\|body` |
+| `tp fp tn fn errors n` | confusion matrix (errors excluded) |
+| `tpr tpr_lo tpr_hi` | detection rate with 95% Wilson interval |
+| `fpr fpr_lo fpr_hi` | false-positive rate with 95% Wilson interval |
+| `fdr precision accuracy` | reconciliation metrics only (RQ1); never headline numbers |
+| `err_rate, flag_high_error` | flag = 1 when errors > 0.5% (then report both ways) |
+| `tpr_errblock, fpr_errblock` | the same rates with errors counted as blocks |
+
+## Benign split (`data/split.json`)
+
+Preregistration §4: for each benign source, ids are sorted, shuffled with seed 20261129, and
+the first half goes to tune, the rest to test. Result: CSIC 2,500/2,500, NASA 1,500/1,500,
+hand-authored 194/194. `make_split.py --check` re-derives the split and compares it with the
+committed file. Commit `split.json` together with the freeze.
+
+## Verification done (2026-12-01)
+
+- **Unit tests:** 23 pass (`tests/test_metrics.py`, `tests/test_run.py`). They cover the metric
+  formulas, Wilson reference values, FPR≠FDR on imbalanced data, errors excluded or as
+  blocks, last-attempt rule, split filtering, window re-run/abort logic (fake sender),
+  baseline rules, seed→order determinism, gates and CRLF handling.
+- **Backend dry run** on the full manifest: 10,603 sent, **0 errors**, all allowed, **193 req/s**
+  (55 s). Every record is sendable as-is.
+- **Gate:** `run.py --engine modsec --traffic data/manifest.jsonl` is refused while the
+  pre-registration is unfrozen.
+- **Sanity check (plan 3.3)**, `tests/sanity_traffic.jsonl`: 10 obvious attacks (5 SQLi, 5 XSS)
+  plus 10 clean requests (7 searches, 3 trigger-ish POST comments), each with `expected:` in
+  `notes`. Each was taken from Phase 1 items that every engine handled correctly. Result at
+  defaults, solo, fresh reset, canary every 5:
+
+  | Engine | TP | FN | TN | FP | errors |
+  |---|---|---|---|---|---|
+  | ModSecurity | 10 | 0 | 10 | 0 | 0 |
+  | Coraza | 10 | 0 | 10 | 0 | 0 |
+  | NAXSI | 10 | 0 | 10 | 0 | 0 |
+  | SafeLine | 10 | 0 | 10 | 0 | 0 |
+  | open-appsec (basic) | 10 | 0 | 10 | 0 | 0 |
+  | open-appsec (advanced) | 10 | 0 | 10 | 0 | 0 |
+
+  An independent per-id table built straight from the raw logs agreed with the scorer on all
+  120 verdicts. Re-running ModSecurity with the same seed gave an identical order hash and
+  identical verdicts. **Both team members should re-check one raw log by hand** (plan 3.3).
+
+## Gotchas found while building it
+
+- **Use `127.0.0.1`, not `localhost`, on Windows.** `localhost` tries IPv6 first, and for an
+  IPv4-only published port each connection then stalls about 2 s. The harness default is
+  `127.0.0.1`.
+- **Line endings.** With `core.autocrlf=true`, git checks the manifest out with CRLF and its
+  hash no longer matches. The repo now has `.gitattributes`; renormalise once (see data/README).
+- **Throughput budget.** At about 190 req/s client-side, the WAFs will be the bottleneck. One
+  full-manifest run takes a few minutes plus reset (seconds for rule engines, 1–4 min for
+  open-appsec). The pre-registered grid × 3 seeds is an overnight job.

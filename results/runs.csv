@@ -1,0 +1,9 @@
+run_id,status,engine,config,seed,traffic,traffic_sha256,n_records,n_sent,errors,canary_failures,windows_rerun,req_per_s,duration_s,started_utc,label
+20261201T172548_backend_nowaf_s1,complete,backend,nowaf,1,data\manifest.jsonl,b8ab6e584000132aecddf4bb780dcc228c8abde2a28f015d2f15685ed99f5d8f,10603,10603,0,0,0,192.6,55.1,2026-12-01T17:25:48+00:00,client dry run
+20261201T172906_modsec_pl1-t5_s1,complete,modsec,pl1-t5,1,tests\sanity_traffic.jsonl,c483ab12ee00b7dafb39f23fcabeaedc7285daca34e1d5bf62a4b3d9bb2586dc,20,20,0,0,0,17.8,1.1,2026-12-01T17:29:06+00:00,sanity
+20261201T172928_coraza_pl1-t5_s1,complete,coraza,pl1-t5,1,tests\sanity_traffic.jsonl,c483ab12ee00b7dafb39f23fcabeaedc7285daca34e1d5bf62a4b3d9bb2586dc,20,20,0,0,0,18.9,1.1,2026-12-01T17:29:28+00:00,sanity
+20261201T172946_naxsi_t8_s1,complete,naxsi,t8,1,tests\sanity_traffic.jsonl,c483ab12ee00b7dafb39f23fcabeaedc7285daca34e1d5bf62a4b3d9bb2586dc,20,20,0,0,0,22.7,0.9,2026-12-01T17:29:46+00:00,sanity
+20261201T173102_safeline_sqli-default_xss-default_s1,complete,safeline,sqli-default_xss-default,1,tests\sanity_traffic.jsonl,c483ab12ee00b7dafb39f23fcabeaedc7285daca34e1d5bf62a4b3d9bb2586dc,20,20,0,0,0,20.4,1.0,2026-12-01T17:31:02+00:00,sanity
+20261201T173317_openappsec_basic-high_s1,complete,openappsec,basic-high,1,tests\sanity_traffic.jsonl,c483ab12ee00b7dafb39f23fcabeaedc7285daca34e1d5bf62a4b3d9bb2586dc,20,20,0,0,0,19.7,1.0,2026-12-01T17:33:17+00:00,sanity
+20261201T173413_openappsec_advanced-high_s1,complete,openappsec,advanced-high,1,tests\sanity_traffic.jsonl,c483ab12ee00b7dafb39f23fcabeaedc7285daca34e1d5bf62a4b3d9bb2586dc,20,20,0,0,0,20.0,1.0,2026-12-01T17:34:13+00:00,sanity
+20261201T173552_modsec_pl1-t5_s1,complete,modsec,pl1-t5,1,tests\sanity_traffic.jsonl,c483ab12ee00b7dafb39f23fcabeaedc7285daca34e1d5bf62a4b3d9bb2586dc,20,20,0,0,0,19.5,1.0,2026-12-01T17:35:52+00:00,sanity-repeat

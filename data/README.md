@@ -14,6 +14,7 @@ the `Datasets` / `Dataset handling` sections of `docs/preregistration.md`.
 | `manifest.sha256` | yes (once frozen) | SHA-256 of `manifest.jsonl` — the freeze (plan 2.4). |
 | `counts.json` | yes (once frozen) | Per-source pre/post-dedup counts + class balance. |
 | `validation_worksheet.tsv` | yes (once filled) | n=200 hand-validation sample + results (prereg item 3). |
+| `split.json` | yes (with the freeze) | Benign tune/test split (prereg §4), from `scripts/make_split.py`. |
 
 ## Build it
 
@@ -33,9 +34,29 @@ python scripts/validate_attacks.py --sample     # writes the worksheet; hand-fil
 python scripts/validate_attacks.py --report
 python scripts/validate_attacks.py --overlap    # needs data/raw/crs-tests/crs_payloads.txt
 
-# 5. FREEZE: commit manifest.jsonl + manifest.sha256 + counts.json + sources.lock.json, and
-#    record that commit hash/date in preregistration.md before any Phase 3 replay.
+# 5. Freeze the benign tune/test split.
+python scripts/make_split.py                    # writes data/split.json (re-run is byte-identical)
+
+# 6. FREEZE: commit manifest.jsonl + manifest.sha256 + counts.json + sources.lock.json +
+#    split.json, and record that commit hash/date in preregistration.md ("Registered on:").
+#    scripts/run.py refuses to replay manifest.jsonl through a WAF until that line is filled.
 ```
+
+## Line endings (Windows)
+
+`manifest.sha256` is the hash of the **LF** file as committed. With `core.autocrlf=true`, git
+used to check `manifest.jsonl` out with CRLF, so the hash no longer matched. The repo's
+`.gitattributes` now pins LF. To fix an existing checkout once, delete the working copies and
+let git re-create them (this discards uncommitted edits to these two files):
+
+```powershell
+Remove-Item data\manifest.jsonl, data\benign_handauthored.tsv
+git checkout -- data/manifest.jsonl data/benign_handauthored.tsv
+python scripts/make_split.py --check     # should no longer print the CRLF warning
+```
+
+Until then, `run.py` / `make_split.py` accept the CRLF copy only if it matches after CRLF→LF
+normalisation, and print a warning.
 
 ## Schema (one request per line)
 
