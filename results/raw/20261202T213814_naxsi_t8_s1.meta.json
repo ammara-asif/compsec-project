@@ -1,0 +1,43 @@
+{
+ "run_id": "20261202T213814_naxsi_t8_s1",
+ "engine": "naxsi",
+ "port": 8003,
+ "config": {
+  "threshold": "8"
+ },
+ "config_slug": "t8",
+ "seed": 1,
+ "canary_every": 50,
+ "traffic": "tests\\sanity_traffic.jsonl",
+ "traffic_sha256": "c483ab12ee00b7dafb39f23fcabeaedc7285daca34e1d5bf62a4b3d9bb2586dc",
+ "n_records": 20,
+ "n_planned": 20,
+ "order_hash": "4b7ec084cc00a34cb087f7c5f5d68b9a8bbc0a65e95d788c07d679c5212ff345",
+ "limit": 0,
+ "solo": true,
+ "reset": true,
+ "label": "preflight sanity",
+ "gate_notes": [],
+ "started_utc": "2026-12-02T21:38:14+00:00",
+ "images": {
+  "wafbench-naxsi-1": "wafbench/naxsi:1.7-bookworm sha256:6380c5804bb0f7153aa4aba25d4b59d4470602f297666cda6798325f1f9e9b60"
+ },
+ "git_commit": "98ff4df96f0dc9ff636ba2aa8673f0890a1c2d3a",
+ "git_dirty": true,
+ "docker": "29.8.1 mem=6213017600 cpus=12",
+ "python": "3.11.9",
+ "platform": "Windows-10-10.0.26200-SP0",
+ "canary_baseline": {
+  "attack": "block",
+  "benign": "allow"
+ },
+ "status": "complete",
+ "error": "",
+ "duration_s": 0.9,
+ "n_sent": 20,
+ "errors": 0,
+ "canary_failures": 0,
+ "windows_rerun": 0,
+ "req_per_s": 23.0,
+ "finished_utc": "2026-12-02T21:38:15+00:00"
+}

@@ -1,0 +1,44 @@
+{
+ "run_id": "20261202T213712_modsec_pl1-t5_s1",
+ "engine": "modsec",
+ "port": 8001,
+ "config": {
+  "pl": "1",
+  "threshold": "5"
+ },
+ "config_slug": "pl1-t5",
+ "seed": 1,
+ "canary_every": 50,
+ "traffic": "tests\\sanity_traffic.jsonl",
+ "traffic_sha256": "c483ab12ee00b7dafb39f23fcabeaedc7285daca34e1d5bf62a4b3d9bb2586dc",
+ "n_records": 20,
+ "n_planned": 20,
+ "order_hash": "4b7ec084cc00a34cb087f7c5f5d68b9a8bbc0a65e95d788c07d679c5212ff345",
+ "limit": 0,
+ "solo": true,
+ "reset": true,
+ "label": "preflight sanity",
+ "gate_notes": [],
+ "started_utc": "2026-12-02T21:37:12+00:00",
+ "images": {
+  "wafbench-modsec-1": "owasp/modsecurity-crs:4.25.2-nginx-202611280911-lts sha256:5e638b5b9b2beeacbaea07001d92b21c4559914599f31321cd2a4153b2c5d084"
+ },
+ "git_commit": "98ff4df96f0dc9ff636ba2aa8673f0890a1c2d3a",
+ "git_dirty": true,
+ "docker": "29.8.1 mem=6213017600 cpus=12",
+ "python": "3.11.9",
+ "platform": "Windows-10-10.0.26200-SP0",
+ "canary_baseline": {
+  "attack": "block",
+  "benign": "allow"
+ },
+ "status": "complete",
+ "error": "",
+ "duration_s": 1.3,
+ "n_sent": 20,
+ "errors": 0,
+ "canary_failures": 0,
+ "windows_rerun": 0,
+ "req_per_s": 15.1,
+ "finished_utc": "2026-12-02T21:37:17+00:00"
+}

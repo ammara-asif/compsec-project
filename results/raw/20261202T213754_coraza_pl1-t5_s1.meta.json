@@ -1,0 +1,44 @@
+{
+ "run_id": "20261202T213754_coraza_pl1-t5_s1",
+ "engine": "coraza",
+ "port": 8002,
+ "config": {
+  "pl": "1",
+  "threshold": "5"
+ },
+ "config_slug": "pl1-t5",
+ "seed": 1,
+ "canary_every": 50,
+ "traffic": "tests\\sanity_traffic.jsonl",
+ "traffic_sha256": "c483ab12ee00b7dafb39f23fcabeaedc7285daca34e1d5bf62a4b3d9bb2586dc",
+ "n_records": 20,
+ "n_planned": 20,
+ "order_hash": "4b7ec084cc00a34cb087f7c5f5d68b9a8bbc0a65e95d788c07d679c5212ff345",
+ "limit": 0,
+ "solo": true,
+ "reset": true,
+ "label": "preflight sanity",
+ "gate_notes": [],
+ "started_utc": "2026-12-02T21:37:54+00:00",
+ "images": {
+  "wafbench-coraza-1": "ghcr.io/coreruleset/coraza-crs:4.25.2-caddy-alpine-202611131211 sha256:3403c5ae09265fb0cf24ac33d5f5f5abfee8ad19c55e3f7b6c14664929509761"
+ },
+ "git_commit": "98ff4df96f0dc9ff636ba2aa8673f0890a1c2d3a",
+ "git_dirty": true,
+ "docker": "29.8.1 mem=6213017600 cpus=12",
+ "python": "3.11.9",
+ "platform": "Windows-10-10.0.26200-SP0",
+ "canary_baseline": {
+  "attack": "block",
+  "benign": "allow"
+ },
+ "status": "complete",
+ "error": "",
+ "duration_s": 1.0,
+ "n_sent": 20,
+ "errors": 0,
+ "canary_failures": 0,
+ "windows_rerun": 0,
+ "req_per_s": 21.0,
+ "finished_utc": "2026-12-02T21:37:58+00:00"
+}

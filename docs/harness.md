@@ -15,7 +15,18 @@ python scripts/run.py --engine openappsec --traffic data/manifest.jsonl --set mo
 python scripts/run.py --engine backend --traffic data/manifest.jsonl   # client dry run, no WAF
 python scripts/score.py                            # -> results/metrics.csv
 python -m unittest discover tests                  # harness unit tests (no Docker needed)
+
+# Phase 4 (RQ1) on top of the same harness
+python scripts/phase4.py --pl-sweep --seeds 1 2 3 --dry-run   # list the 36-run matrix
+python scripts/phase4.py --pl-sweep --seeds 1 2 3 --keep-going # run it (run.py per job), then score.py
+python scripts/report_rq1.py                       # -> results/rq1/ (baseline, reconciliation, PL sweep, crosscheck)
+python scripts/why_blocked.py --engine modsec --set pl=3 --source csic2010-benign --n 30  # which CRS rules fired
 ```
+
+`phase4.py` sets every job's operating point explicitly (`--set`), because knob state persists
+between runs. `report_rq1.py` keeps the latest run per (engine, config, seed) and reports the
+mean over seeds, with counts and Wilson CIs from the seed-1 run. `why_blocked.py` is diagnostic
+only: it writes no raw log or `runs.csv` row.
 
 ## What `run.py` does
 
@@ -139,3 +150,10 @@ committed file. Commit `split.json` together with the freeze.
 - **Throughput budget.** At about 190 req/s client-side, the WAFs will be the bottleneck. One
   full-manifest run takes a few minutes plus reset (seconds for rule engines, 1–4 min for
   open-appsec). The pre-registered grid × 3 seeds is an overnight job.
+- **Truncated block pages (Phase 4, 2026-12-02).** open-appsec's block page is ~270 KB, and
+  under load it sometimes closes the connection mid-body. `send()` used to crash on the
+  resulting `http.client.IncompleteRead`, which aborted all 6 open-appsec runs in the first
+  Phase 4 pass. `send()` now classifies such responses from the status and headers, which
+  are already complete, so a 403 without the marker is still a block. The detail field
+  says `(body truncated)`. The verdict rule is unchanged. It happened on 2 of 3,339 blocks
+  in the first re-run (`tests/test_send.py` covers it).

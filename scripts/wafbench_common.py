@@ -67,15 +67,23 @@ def send(port: int, method: str, path: str, body: str | bytes | None = None,
     try:
         conn.request(method, path, body=body, headers=h)
         resp = conn.getresponse()
-        data = resp.read()
+        # The verdict depends only on the status line + headers, which are complete once
+        # getresponse() returns. If the WAF closes the connection mid-body (open-appsec does this
+        # with its ~270 KB block page under load), classify from what arrived; the rule is
+        # unchanged, the detail records the truncation.
+        truncated = ""
+        try:
+            data = resp.read()
+        except http.client.IncompleteRead as e:
+            data, truncated = e.partial, " (body truncated)"
         ms = (time.perf_counter() - t0) * 1000
         reached = resp.getheader(BACKEND_MARKER) == "1"
         snippet = "" if reached else data[:200].decode("utf-8", "replace")
         if reached and resp.status == 200:
-            return Result("allow", resp.status, ms, "backend reached", len(data))
+            return Result("allow", resp.status, ms, "backend reached" + truncated, len(data))
         if resp.status == 403 and not reached:
-            return Result("block", resp.status, ms, "403 from WAF", len(data), snippet)
-        return Result("error", resp.status, ms, f"unexpected (backend_reached={reached})",
+            return Result("block", resp.status, ms, "403 from WAF" + truncated, len(data), snippet)
+        return Result("error", resp.status, ms, f"unexpected (backend_reached={reached}){truncated}",
                       len(data), snippet)
     except (ConnectionResetError, http.client.RemoteDisconnected, BrokenPipeError) as e:
         return Result("block", None, (time.perf_counter() - t0) * 1000, f"reset ({type(e).__name__})")

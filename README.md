@@ -14,7 +14,8 @@ testbed/           docker-compose.yml (backend + modsec/coraza/naxsi/open-appsec
 testbed/safeline/  SafeLine CE (separate compose project; official file + local override)
 scripts/           wafctl.py (control), smoke_test.py, repeatability.py, wafbench_common.py
 scripts/           fetch_sources.py, build_traffic.py, validate_attacks.py (Phase 2 traffic)
-scripts/           run.py, score.py, metrics.py, integrity.py, make_split.py (Phase 3 harness)
+scripts/           run.py, score.py, metrics.py, integrity.py, make_split.py (Phase 3 harness);
+                   phase4.py, report_rq1.py, why_blocked.py (Phase 4 / RQ1)
 tests/             unit tests + sanity_traffic.jsonl
 data/              benign_handauthored.tsv + (once frozen) manifest.jsonl, hash, counts
 results/phase1/    repeatability + knob-effect checks
@@ -96,6 +97,16 @@ python scripts/score.py                                            # -> results/
 
 `run.py` stops the other engines (solo), resets the engine under test, and **refuses to replay
 `data/manifest.jsonl` through a WAF until the pre-registration is frozen**.
+
+## Phase 4 — RQ1 baseline and PL sweep
+
+Results and discussion: [docs/phase4_rq1.md](docs/phase4_rq1.md).
+
+```powershell
+python scripts/phase4.py --pl-sweep --seeds 1 2 3 --keep-going   # 36 solo runs (~2.5-3 h), then score.py
+python scripts/report_rq1.py                                     # -> results/rq1/
+python scripts/why_blocked.py --engine modsec --set pl=3 --source csic2010-benign --n 30
+```
 
 **Rules:**
 - Never run `docker compose down -v` in `testbed/safeline`. It deletes the SafeLine site,
