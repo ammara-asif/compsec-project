@@ -26,7 +26,9 @@ python scripts/why_blocked.py --engine modsec --set pl=3 --source csic2010-benig
 Phase 5 (RQ3): `phase5.py` runs the pre-registered grid (skipping points already complete);
 `report_rq3.py` picks each engine's point on the tune split and writes `results/rq3/`,
 including exact McNemar + Holm on paired per-request verdicts (needs the selected runs' raw
-logs on this machine); `host_sensitivity.py` is a diagnostic (no raw log, no `runs.csv` row).
+logs on this machine); `report_sensitivity.py` (exploratory) re-reads `metrics.csv` to show how
+the winner moves with the budget and the benign mix; `host_sensitivity.py` is a diagnostic (no raw
+log, no `runs.csv` row).
 
 `phase4.py` sets every job's operating point explicitly (`--set`), because knob state persists
 between runs. `report_rq1.py` keeps the latest run per (engine, config, seed) and reports the

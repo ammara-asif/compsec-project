@@ -168,6 +168,65 @@ ModSecurity and Coraza at the 6 grid points near 1% (`results/rq3/host_sensitivi
   be read as "3 points stricter than on a hostname-addressed site". The RQ1 default (PL1/t5) is
   unaffected.
 
+## Sensitivity: budget and benign mix (not pre-registered)
+
+The primary table uses one budget (1%) and one benign mix (all three sources, size-weighted).
+`scripts/report_sensitivity.py` varies both, using only the per-source counts already in
+`metrics.csv`; no new runs (`results/rq3/sensitivity.md`).
+- **Rule:** per engine, the best test detection among grid points whose tune FPR is at or under
+  the budget. A budget is a ceiling, so an engine far below it is not penalised.
+- **Caveat:** this uses attack labels, so it is an optimistic frontier. It favours the CRS
+  engines (32 grid points each, against 2–3 for SafeLine and each open-appsec model).
+- **Consistency check:** the script re-derives the pre-registered picks above exactly.
+
+| Benign traffic that defines FPR | 0.1% | 0.25% | 0.5% | 1% | 2% | 5% |
+|---|---|---|---|---|---|---|
+| All three sources (pre-registered) | CRS 34% | SafeLine 87.9% | open-appsec adv. 90.2% | open-appsec 93.7% | open-appsec 98.2% | open-appsec 98.9% |
+| CSIC + NASA only ("ordinary") | open-appsec 93.7% | open-appsec 98.2% | open-appsec 98.2% | open-appsec 98.2% | open-appsec 98.9% | open-appsec 98.9% |
+| Hand-authored only ("trigger-ish") | CRS 16% | CRS 16% | CRS 16% | CRS 34% | CRS 34% | SafeLine 87.9% |
+
+Main observations:
+
+- **Which benign traffic counts decides the winner more than the budget does.**
+  - **On ordinary traffic (CSIC + NASA), open-appsec basic wins at every budget from 0.1% to
+    20%.**
+    - At `critical` it has 3 false positives on 4,000 ordinary test requests (seed 1), giving
+      93.7% detection at 0.07% FPR.
+    - At `high` confidence it reaches 98.2% at 0.29%.
+    - Coraza's best under 1% is 89.6%; SafeLine has 87.9% at 0 FPs.
+  - **On trigger-ish benign traffic, only SafeLine combines high detection with a low FPR**:
+    87.9% at 2.6% (5/194).
+    - open-appsec has 13–17% hand-authored FPR even at its most lenient setting (`critical`).
+    - CRS under 2% catches only 16–34% of attacks.
+  - "Worst source" gives the same result as hand-authored only. That set is the worst source for
+    every engine that can be made feasible.
+- **The pre-registered 1% result sits between these two regimes.**
+  - The 194 hand-authored requests are 4.6% of benign test traffic, yet hold 85–91% of the false
+    positives at three of the four in-band engines.
+  - "open-appsec wins at 1%" therefore means it is best when such requests are about 5% of
+    benign traffic.
+  - With fewer trigger-ish requests open-appsec's lead grows. When they dominate and the budget
+    is tight (≤5%), SafeLine leads. open-appsec only wins that regime again at a 10–20% budget.
+- **A whole-curve summary flips with the benign mix too.** Partial AUC over FPR 0–2% (test,
+  normalised):
+  - all sources: SafeLine 0.836, Coraza 0.824, ModSecurity 0.814, open-appsec advanced 0.629,
+    basic 0.546
+  - CSIC + NASA only: open-appsec basic 0.945, advanced 0.906, Coraza 0.892, ModSecurity 0.883,
+    SafeLine 0.879
+
+  open-appsec's low pooled pAUC comes from its coarse knob: it has no setting below 0.64% pooled
+  FPR.
+- **Practitioner reading:** pick by the traffic you expect.
+  - Mostly ordinary forms and pages: open-appsec.
+  - Many legitimate requests that mention SQL or HTML (developer forums, CMS editors, code
+    snippets): SafeLine.
+  - CRS needs a looser budget to match either.
+- **Limits:**
+  - The hand-authored set is small: its per-engine FPR CIs are about ±5pp, and its tune
+    granularity is 1/194 ≈ 0.5%.
+  - The ordinary-traffic budgets rest on only a handful of false positives per engine.
+  - Treat the table as a description of how the ranking behaves, not as new primary results.
+
 ## Reproducibility
 
 - **Across seeds:** ModSecurity, Coraza, NAXSI and SafeLine are identical on all 3 seeds at every

@@ -16,7 +16,7 @@ scripts/           wafctl.py (control), smoke_test.py, repeatability.py, wafbenc
 scripts/           fetch_sources.py, build_traffic.py, validate_attacks.py (Phase 2 traffic)
 scripts/           run.py, score.py, metrics.py, integrity.py, make_split.py (Phase 3 harness);
                    phase4.py, report_rq1.py, why_blocked.py (Phase 4 / RQ1);
-                   phase5.py, report_rq3.py, host_sensitivity.py (Phase 5 / RQ3)
+                   phase5.py, report_rq3.py, report_sensitivity.py, host_sensitivity.py (Phase 5 / RQ3)
 tests/             unit tests + sanity_traffic.jsonl
 data/              benign_handauthored.tsv + (once frozen) manifest.jsonl, hash, counts
 results/phase1/    repeatability + knob-effect checks
@@ -117,6 +117,7 @@ Results and discussion: [docs/phase5_rq3.md](docs/phase5_rq3.md).
 python scripts/phase5.py --dry-run                 # the pre-registered grid + what is still to run
 python scripts/phase5.py --keep-going              # run it (skips points already complete), then score.py
 python scripts/report_rq3.py                       # -> results/rq3/ (matched-FPR table, curves, paired tests)
+python scripts/report_sensitivity.py               # exploratory: winner vs budget and benign mix (no runs)
 python scripts/host_sensitivity.py                 # diagnostic: CRS with a hostname Host header
 python scripts/check_fail_close.py                 # scan open-appsec raw logs for fail-close verdicts
 ```
