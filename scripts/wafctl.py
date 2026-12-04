@@ -23,7 +23,7 @@ import sys
 import time
 
 from wafbench_common import (ENGINES, SAFELINE_DIR, TESTBED, canary, dexec, responsive, run, send,
-                             wait_canary)
+                             settle_canary, wait_canary)
 
 ENV_FILE = TESTBED / ".env"
 OA_POLICY = TESTBED / "openappsec" / "localconfig" / "local_policy.yaml"
@@ -255,7 +255,9 @@ def reset_openappsec() -> None:
         raise RuntimeError(f"open-appsec: expected model '{model}', status says:\n{oa_status()}")
     log("  openappsec: switching attachment to fail-close")
     oa_fail_closed()
-    ok, detail = wait_canary("openappsec", tries=40, strict=at_defaults("openappsec"))
+    # Settle-gate: wait for the canary verdict to hold stable, so the ~2s fail-close-while-the-
+    # model-loads transient is never captured as the run's baseline (see settle_canary).
+    ok, detail = settle_canary("openappsec", strict=at_defaults("openappsec"))
     if not ok:
         raise RuntimeError(f"open-appsec: canary failed after reset: {detail}")
     log(f"  openappsec: ready (model={model}, confidence={knob_value('openappsec', 'confidence')}, "
@@ -267,7 +269,7 @@ def apply_openappsec_confidence() -> None:
     oa_apply_policy()
     if not oa_is_fail_closed():           # paranoia: never measure in fail-open
         oa_fail_closed()
-    ok, detail = wait_canary("openappsec", tries=40, strict=at_defaults("openappsec"))
+    ok, detail = settle_canary("openappsec", strict=at_defaults("openappsec"))
     if not ok:
         raise RuntimeError(f"open-appsec: canary failed after policy change: {detail}")
     log(f"  openappsec: confidence={knob_value('openappsec', 'confidence')} loaded; canary {detail}")
@@ -306,7 +308,9 @@ def reset_safeline() -> None:
     state that could carry over between runs: detector + tengine processes, and attack logs."""
     dexec("safeline-mgt", "/app/mgt", "clear-log", check=False)
     run(["docker", "restart", "safeline-detector", "safeline-tengine"])
-    ok, detail = wait_canary("safeline", tries=60, strict=at_defaults("safeline"))
+    # Settle-gate: the detector gives unstable verdicts for a few seconds after restart; wait for
+    # the canary to hold stable before handing off, so the baseline is never a warm-up transient.
+    ok, detail = settle_canary("safeline", cap=180.0, strict=at_defaults("safeline"))
     if not ok:
         raise RuntimeError(f"safeline: canary failed after reset: {detail}")
     log(f"  safeline: detector+tengine restarted, logs cleared; canary {detail}")

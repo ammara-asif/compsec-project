@@ -119,10 +119,28 @@ def main(argv: list[str] | None = None) -> int:
         print("no runs to score")
         return 1
     split_of = load_split()
+    # Preserve already-scored rows for complete runs whose raw .jsonl is no longer on disk.
+    # Some older runs' large raw logs were lost (disk incident 2026-12-03); their metrics
+    # survive only in the existing metrics.csv. Rebuilding from scratch would silently drop
+    # them, so carry those rows forward unchanged and only (re)score runs whose log is present.
+    existing_rows: dict[str, list[dict]] = defaultdict(list)
+    if a.out.exists():
+        with a.out.open(encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                existing_rows[r["run_id"]].append(r)
     traffic_cache: dict[str, dict[str, Request]] = {}
     all_rows = []
+    carried = 0
     for mpath in metas:
         meta = json.loads(mpath.read_text(encoding="utf-8"))
+        rawpath = RAW_DIR / f"{meta['run_id']}.jsonl"
+        if not rawpath.exists():
+            if meta["run_id"] in existing_rows:
+                all_rows += existing_rows[meta["run_id"]]
+                carried += 1
+            else:
+                print(f"SKIP {meta['run_id']}: raw log missing and not in existing {a.out.name}")
+            continue
         tpath = (ROOT / meta["traffic"]) if not Path(meta["traffic"]).is_absolute() else Path(meta["traffic"])
         if meta["traffic"] not in traffic_cache:
             if canonical_sha(tpath) != meta["traffic_sha256"]:
@@ -130,7 +148,7 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             traffic_cache[meta["traffic"]] = {r.id: r for r in read_jsonl(tpath)}
         labels = traffic_cache[meta["traffic"]]
-        raw = [json.loads(l) for l in (RAW_DIR / f"{meta['run_id']}.jsonl").read_text(encoding="utf-8").splitlines() if l]
+        raw = [json.loads(l) for l in rawpath.read_text(encoding="utf-8").splitlines() if l]
         use_split = split_of if meta["traffic"].replace("\\", "/") == "data/manifest.jsonl" else None
         if use_split is not None:
             ok, why = split_matches(meta["traffic_sha256"])
@@ -150,7 +168,8 @@ def main(argv: list[str] | None = None) -> int:
         w.writeheader()
         for r in all_rows:
             w.writerow({k: fmt(r[k]) for k in FIELDS})
-    print(f"wrote {a.out.relative_to(ROOT) if a.out.is_relative_to(ROOT) else a.out} ({len(all_rows)} rows)")
+    print(f"wrote {a.out.relative_to(ROOT) if a.out.is_relative_to(ROOT) else a.out} "
+          f"({len(all_rows)} rows; {carried} run(s) carried forward from prior output, raw log missing)")
     return 0
 
 

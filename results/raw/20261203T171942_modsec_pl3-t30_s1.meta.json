@@ -1,0 +1,48 @@
+{
+ "run_id": "20261203T171942_modsec_pl3-t30_s1",
+ "engine": "modsec",
+ "port": 8001,
+ "config": {
+  "pl": "3",
+  "threshold": "30"
+ },
+ "config_slug": "pl3-t30",
+ "seed": 1,
+ "canary_every": 50,
+ "traffic": "data\\manifest.jsonl",
+ "traffic_sha256": "a4dcc747a50de348831d78099709b9af9d92d8126b7ac55570233b3427140659",
+ "n_records": 11388,
+ "n_planned": 11388,
+ "order_hash": "372a050b7d0b2296d5f0234ef394c1608bc3a64eaf03c8775ab6eb48ddc24763",
+ "limit": 0,
+ "solo": true,
+ "reset": true,
+ "label": "RQ3 sweep: pl3-t30",
+ "gate_notes": [
+  "hash verified",
+  "pre-registration frozen: 2026-12-01, commit `3682c6f`",
+  "split.json matches the manifest"
+ ],
+ "started_utc": "2026-12-03T17:19:42+00:00",
+ "images": {
+  "wafbench-modsec-1": "owasp/modsecurity-crs:4.25.2-nginx-202611280911-lts sha256:5e638b5b9b2beeacbaea07001d92b21c4559914599f31321cd2a4153b2c5d084"
+ },
+ "git_commit": "430a0a24f0a810cb47fb87f3d7afde4865c7af24",
+ "git_dirty": true,
+ "docker": "29.8.2 mem=10295140352 cpus=8",
+ "python": "3.10.3",
+ "platform": "Windows-10-10.0.26300-SP0",
+ "canary_baseline": {
+  "attack": "block",
+  "benign": "allow"
+ },
+ "status": "complete",
+ "error": "",
+ "duration_s": 204.5,
+ "n_sent": 11388,
+ "errors": 0,
+ "canary_failures": 0,
+ "windows_rerun": 0,
+ "req_per_s": 55.7,
+ "finished_utc": "2026-12-03T17:23:08+00:00"
+}

@@ -139,6 +139,39 @@ def wait_canary(engine: str, tries: int = 30, delay: float = 3.0,
     return False, detail
 
 
+def settle_canary(engine: str, hold: float = 12.0, spacing: float = 1.5,
+                  cap: float = 150.0, strict: bool = True) -> tuple[bool, str]:
+    """Wait until the canary verdict pair holds UNCHANGED for `hold` seconds continuously, so a
+    warm-up transient can never be captured as a run's baseline.
+
+    Why this exists: right after `reset`, open-appsec fail-closes (benign=block) for ~2s while
+    its ML model finishes loading, then settles to benign=allow. `wait_canary(strict=False)`
+    only checks each read is non-error, so it accepts that transient and returns while the engine
+    is still warming -- the run then locks baseline=block, the model settles mid-run, the canary
+    flips, and the run aborts. Requiring the verdict pair to be *stable over a real-time window*
+    defeats it: if the verdict changes (the flip), the hold timer restarts, so this returns only
+    once the settled verdict has held for `hold` seconds. Canaries are never scored; setup only.
+
+    strict=True uses the exact canary check (default settings); strict=False the weaker
+    `responsive` check (non-default settings, where a lenient knob may legitimately let the
+    attack canary through)."""
+    check = canary if strict else responsive
+    t0 = time.time()
+    last, stable_since, detail = None, None, ""
+    while time.time() - t0 < cap:
+        ok, detail = check(engine)
+        if "error" in detail or (strict and not ok):
+            last, stable_since = None, None
+            time.sleep(3.0)
+            continue
+        if detail != last:
+            last, stable_since = detail, time.time()
+        elif time.time() - stable_since >= hold:
+            return True, detail
+        time.sleep(spacing)
+    return False, detail
+
+
 def run(cmd: list[str], cwd: Path | None = None, check: bool = True, timeout: float = 600,
         env_extra: dict[str, str] | None = None) -> subprocess.CompletedProcess:
     env = dict(os.environ, MSYS_NO_PATHCONV="1")
