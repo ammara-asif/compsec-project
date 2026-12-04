@@ -19,6 +19,7 @@ import sys
 import time
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
+from pathlib import Path
 
 from traffic_schema import MANIFEST, read_jsonl
 from wafbench_common import ENGINES, run as sh, send
@@ -51,6 +52,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--cls", choices=["attack", "benign"], help="only this class")
     ap.add_argument("--n", type=int, default=30)
     ap.add_argument("--seed", type=int, default=5)
+    ap.add_argument("--ids", nargs="+", metavar="ID_OR_@FILE",
+                    help="explain exactly these manifest ids (or @file with one id per line) "
+                         "instead of a seeded sample; --source/--cls/--n are then ignored")
     ap.add_argument("--only-allowed", action="store_true", help="explain allowed requests only")
     ap.add_argument("--show", type=int, default=5, help="print this many example requests")
     a = ap.parse_args(argv)
@@ -59,12 +63,23 @@ def main(argv: list[str] | None = None) -> int:
     if a.assignments:
         wafctl.cmd_set(a.engine, a.assignments)
     try:
-        recs = [r for r in read_jsonl(MANIFEST)
-                if (not a.source or r.source == a.source) and (not a.cls or r.cls == a.cls)]
-        if not recs:
-            print("no matching records")
-            return 1
-        sample = random.Random(a.seed).sample(recs, min(a.n, len(recs)))
+        if a.ids:
+            want = []
+            for x in a.ids:
+                want += (Path(x[1:]).read_text(encoding="utf-8").split() if x.startswith("@") else [x])
+            by_id = {r.id: r for r in read_jsonl(MANIFEST)}
+            unknown = [i for i in want if i not in by_id]
+            if unknown:
+                print(f"unknown ids: {unknown[:10]}")
+                return 1
+            sample = [by_id[i] for i in want]
+        else:
+            recs = [r for r in read_jsonl(MANIFEST)
+                    if (not a.source or r.source == a.source) and (not a.cls or r.cls == a.cls)]
+            if not recs:
+                print("no matching records")
+                return 1
+            sample = random.Random(a.seed).sample(recs, min(a.n, len(recs)))
         since = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         time.sleep(1.1)
         verdicts = {}

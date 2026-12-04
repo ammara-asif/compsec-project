@@ -1,0 +1,363 @@
+{
+ "found": {
+  "pl1-t15": {
+   "benign-02498": [
+    "allow",
+    "block"
+   ]
+  },
+  "pl1-t50": {
+   "xss-00653": [
+    "block",
+    "allow"
+   ]
+  },
+  "pl1-t10": {
+   "xss-01461": [
+    "block",
+    "allow"
+   ]
+  },
+  "pl2-t15": {
+   "benign-02498": [
+    "allow",
+    "block"
+   ]
+  },
+  "pl2-t30": {
+   "xss-00181": [
+    "allow",
+    "block"
+   ]
+  },
+  "pl3-t15": {
+   "benign-01731": [
+    "block",
+    "allow"
+   ],
+   "benign-01737": [
+    "block",
+    "allow"
+   ],
+   "benign-02498": [
+    "allow",
+    "block"
+   ],
+   "benign-02683": [
+    "block",
+    "allow"
+   ],
+   "benign-02685": [
+    "block",
+    "allow"
+   ],
+   "benign-02699": [
+    "block",
+    "allow"
+   ],
+   "benign-02706": [
+    "block",
+    "allow"
+   ],
+   "benign-02709": [
+    "block",
+    "allow"
+   ],
+   "benign-02711": [
+    "block",
+    "allow"
+   ],
+   "benign-02721": [
+    "block",
+    "allow"
+   ],
+   "benign-08359": [
+    "block",
+    "allow"
+   ]
+  },
+  "pl3-t50": {
+   "sqli-00018": [
+    "block",
+    "allow"
+   ],
+   "sqli-00021": [
+    "block",
+    "allow"
+   ],
+   "sqli-00250": [
+    "block",
+    "allow"
+   ],
+   "sqli-00254": [
+    "block",
+    "allow"
+   ]
+  },
+  "pl3-t20": {
+   "sqli-00175": [
+    "block",
+    "allow"
+   ]
+  },
+  "pl3-t30": {
+   "sqli-00468": [
+    "block",
+    "allow"
+   ],
+   "sqli-01401": [
+    "block",
+    "allow"
+   ]
+  },
+  "pl4-t20": {
+   "benign-00106": [
+    "block",
+    "allow"
+   ],
+   "benign-03340": [
+    "block",
+    "allow"
+   ]
+  },
+  "pl4-t15": {
+   "benign-02498": [
+    "allow",
+    "block"
+   ],
+   "xss-01470": [
+    "block",
+    "allow"
+   ]
+  },
+  "pl4-t30": {
+   "benign-02699": [
+    "block",
+    "allow"
+   ],
+   "benign-02709": [
+    "block",
+    "allow"
+   ],
+   "benign-02711": [
+    "block",
+    "allow"
+   ],
+   "sqli-00175": [
+    "block",
+    "allow"
+   ]
+  },
+  "pl4-t10": {
+   "benign-03250": [
+    "block",
+    "allow"
+   ]
+  },
+  "pl4-t50": {
+   "xss-00144": [
+    "block",
+    "allow"
+   ]
+  }
+ },
+ "checks": [
+  {
+   "config": "pl1-t10",
+   "engine": "modsec",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 2241 (ref 2241), fp_handauthored 30 (ref 30), fp_nasa-benign 1 (ref 1)"
+  },
+  {
+   "config": "pl1-t10",
+   "engine": "coraza",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 2240 (ref 2240), fp_handauthored 30 (ref 30), fp_nasa-benign 1 (ref 1)"
+  },
+  {
+   "config": "pl1-t15",
+   "engine": "modsec",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 1853 (ref 1853), fp_handauthored 18 (ref 18), fp_nasa-benign 0 (ref 0)"
+  },
+  {
+   "config": "pl1-t15",
+   "engine": "coraza",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 1853 (ref 1853), fp_handauthored 18 (ref 18), fp_nasa-benign 1 (ref 1)"
+  },
+  {
+   "config": "pl1-t50",
+   "engine": "modsec",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 4 (ref 4), fp_handauthored 0 (ref 0), fp_nasa-benign 0 (ref 0)"
+  },
+  {
+   "config": "pl1-t50",
+   "engine": "coraza",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 3 (ref 3), fp_handauthored 0 (ref 0), fp_nasa-benign 0 (ref 0)"
+  },
+  {
+   "config": "pl2-t15",
+   "engine": "modsec",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 2712 (ref 2712), fp_handauthored 56 (ref 56), fp_nasa-benign 0 (ref 0)"
+  },
+  {
+   "config": "pl2-t15",
+   "engine": "coraza",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 2712 (ref 2712), fp_handauthored 56 (ref 56), fp_nasa-benign 1 (ref 1)"
+  },
+  {
+   "config": "pl2-t30",
+   "engine": "modsec",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 2059 (ref 2059), fp_handauthored 9 (ref 9), fp_nasa-benign 0 (ref 0)"
+  },
+  {
+   "config": "pl2-t30",
+   "engine": "coraza",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 2060 (ref 2060), fp_handauthored 9 (ref 9), fp_nasa-benign 0 (ref 0)"
+  },
+  {
+   "config": "pl3-t15",
+   "engine": "modsec",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 2811 (ref 2811), fp_handauthored 116 (ref 116), fp_nasa-benign 1 (ref 1)"
+  },
+  {
+   "config": "pl3-t15",
+   "engine": "coraza",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 2811 (ref 2811), fp_handauthored 106 (ref 106), fp_nasa-benign 2 (ref 2)"
+  },
+  {
+   "config": "pl3-t20",
+   "engine": "modsec",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 2736 (ref 2736), fp_handauthored 65 (ref 65), fp_nasa-benign 0 (ref 0)"
+  },
+  {
+   "config": "pl3-t20",
+   "engine": "coraza",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 2735 (ref 2735), fp_handauthored 65 (ref 65), fp_nasa-benign 0 (ref 0)"
+  },
+  {
+   "config": "pl3-t30",
+   "engine": "modsec",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 2397 (ref 2397), fp_handauthored 22 (ref 22), fp_nasa-benign 0 (ref 0)"
+  },
+  {
+   "config": "pl3-t30",
+   "engine": "coraza",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 2395 (ref 2395), fp_handauthored 22 (ref 22), fp_nasa-benign 0 (ref 0)"
+  },
+  {
+   "config": "pl3-t50",
+   "engine": "modsec",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 1030 (ref 1030), fp_handauthored 3 (ref 3), fp_nasa-benign 0 (ref 0)"
+  },
+  {
+   "config": "pl3-t50",
+   "engine": "coraza",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 1026 (ref 1026), fp_handauthored 3 (ref 3), fp_nasa-benign 0 (ref 0)"
+  },
+  {
+   "config": "pl4-t10",
+   "engine": "modsec",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 2982 (ref 2982), fp_handauthored 326 (ref 326), fp_nasa-benign 12 (ref 12)"
+  },
+  {
+   "config": "pl4-t10",
+   "engine": "coraza",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 2982 (ref 2982), fp_handauthored 326 (ref 326), fp_nasa-benign 11 (ref 11)"
+  },
+  {
+   "config": "pl4-t15",
+   "engine": "modsec",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 2964 (ref 2964), fp_handauthored 265 (ref 265), fp_nasa-benign 1 (ref 1)"
+  },
+  {
+   "config": "pl4-t15",
+   "engine": "coraza",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 2963 (ref 2963), fp_handauthored 265 (ref 265), fp_nasa-benign 2 (ref 2)"
+  },
+  {
+   "config": "pl4-t20",
+   "engine": "modsec",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 2906 (ref 2906), fp_handauthored 208 (ref 208), fp_nasa-benign 1 (ref 1)"
+  },
+  {
+   "config": "pl4-t20",
+   "engine": "coraza",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 2906 (ref 2906), fp_handauthored 206 (ref 206), fp_nasa-benign 1 (ref 1)"
+  },
+  {
+   "config": "pl4-t30",
+   "engine": "modsec",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 2731 (ref 2731), fp_handauthored 89 (ref 89), fp_nasa-benign 0 (ref 0)"
+  },
+  {
+   "config": "pl4-t30",
+   "engine": "coraza",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 2730 (ref 2730), fp_handauthored 86 (ref 86), fp_nasa-benign 0 (ref 0)"
+  },
+  {
+   "config": "pl4-t50",
+   "engine": "modsec",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 1926 (ref 1926), fp_handauthored 8 (ref 8), fp_nasa-benign 0 (ref 0)"
+  },
+  {
+   "config": "pl4-t50",
+   "engine": "coraza",
+   "errors": 0,
+   "match": true,
+   "detail": "tp 1925 (ref 1925), fp_handauthored 8 (ref 8), fp_nasa-benign 0 (ref 0)"
+  }
+ ],
+ "all_sources": false
+}

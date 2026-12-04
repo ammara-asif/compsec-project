@@ -76,14 +76,17 @@ Main observations:
     whitelists, which are outside the pre-registered protocol.
   - Its row says nothing about detection at equal cost. It is a feasibility finding (Analysis
     rule 2).
-- **ModSecurity vs Coraza.** Same CRS, identical detection at every grid point. ModSecurity has
-  about 0.6pp more FPR at PL1/PL2, almost all of it on NASA traffic (the RQ4 lead from Phase 4).
+- **ModSecurity vs Coraza.** Same CRS, identical detection at 23 of 32 grid points, and within 4
+  attacks at the others (RQ4, `docs/rq4_crs_engines.md`). An earlier version of this note said
+  "identical at every grid point"; that was wrong. ModSecurity has about 0.6pp more FPR at
+  thresholds 5 and 7, almost all on NASA traffic: 41 NASA URLs that contain a raw `#` (RQ4).
   - That pushes ModSecurity PL1/t5 to 1.60% tune FPR, outside the band. The nearest-FPR rule then
     picks PL3/t30.
   - On a coarse grid that point is **dominated**: PL2/t20 has lower FPR (0.48% test) and 5 points
     more detection (84.93%). See the post-hoc table below.
   - The 10-point ModSecurity–Coraza gap in the primary table is therefore mostly the grid and the
-    selection rule. The engines differ only in their NASA false positives.
+    selection rule. At PL1/t5 the engines differ only on 42 benign requests, 41 of them those NASA
+    URLs.
 
 ### Where the false positives come from (selected points, test split, seed 1)
 

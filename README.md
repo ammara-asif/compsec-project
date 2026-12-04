@@ -16,7 +16,8 @@ scripts/           wafctl.py (control), smoke_test.py, repeatability.py, wafbenc
 scripts/           fetch_sources.py, build_traffic.py, validate_attacks.py (Phase 2 traffic)
 scripts/           run.py, score.py, metrics.py, integrity.py, make_split.py (Phase 3 harness);
                    phase4.py, report_rq1.py, why_blocked.py (Phase 4 / RQ1);
-                   phase5.py, report_rq3.py, report_sensitivity.py, host_sensitivity.py (Phase 5 / RQ3)
+                   phase5.py, report_rq3.py, report_sensitivity.py, host_sensitivity.py (Phase 5 / RQ3);
+                   report_rq4.py, crs_diff.py (RQ4)
 tests/             unit tests + sanity_traffic.jsonl
 data/              benign_handauthored.tsv + (once frozen) manifest.jsonl, hash, counts
 results/phase1/    repeatability + knob-effect checks
@@ -120,6 +121,17 @@ python scripts/report_rq3.py                       # -> results/rq3/ (matched-FP
 python scripts/report_sensitivity.py               # exploratory: winner vs budget and benign mix (no runs)
 python scripts/host_sensitivity.py                 # diagnostic: CRS with a hostname Host header
 python scripts/check_fail_close.py                 # scan open-appsec raw logs for fail-close verdicts
+```
+
+## RQ4 — ModSecurity vs Coraza (same CRS)
+
+Results and discussion: [docs/rq4_crs_engines.md](docs/rq4_crs_engines.md).
+
+```powershell
+python scripts/report_rq4.py                       # -> results/rq4/disagreement.md (grid counts + local raw logs)
+python scripts/crs_diff.py                         # diagnostic (~45 min): replay + rules behind each difference
+python scripts/crs_diff.py --reuse-pass1           # re-run only the rule-level pass (~2 min)
+python scripts/why_blocked.py --engine modsec --ids benign-01804 benign-03340
 ```
 
 **Rules:**
