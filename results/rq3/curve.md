@@ -11,5 +11,5 @@ matched-1% comparison in matched_fpr.md. See fig_detection_vs_fpr.svg.
 | coraza | 32 | 0.00%-100.00% | 0.1%-100.0% |
 | naxsi | 6 | 30.83%-70.36% | 90.1%-97.5% |
 | safeline | 2 | 0.10%-0.12% | 83.1%-87.9% |
-| openappsec (basic) | 3 | 0.84%-4.12% | 93.7%-98.8% |
-| openappsec (advanced) | 3 | 0.64%-0.83% | 90.2%-93.0% |
+| openappsec (basic) | 3 | 0.83%-4.01% | 93.7%-98.9% |
+| openappsec (advanced) | 3 | 0.64%-0.79% | 90.2%-93.0% |

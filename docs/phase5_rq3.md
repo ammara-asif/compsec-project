@@ -31,9 +31,11 @@ Tables and the figure are in [`results/rq3/`](../results/rq3/).
   before a SafeLine or open-appsec run starts. It is a setup gate only. Verdict classification and
   scoring are unchanged.
 - **Raw logs:**
-  - Some of Person B's raw per-request logs were lost in a disk incident on 2026-12-03. Their
-    scores survive in `results/metrics.csv`, and `score.py` now carries such rows forward instead
-    of dropping them.
+  - Raw per-request logs are git-ignored and live on the machine that made the run. Person A's
+    machine has all 58 of its runs' logs, and Person B's machine has the rest. No log is lost.
+    The 52 files Person B reported "missing" were all runs made on Person A's machine.
+  - `score.py` carries the scored rows of runs whose log is on the other machine forward,
+    instead of dropping them.
   - Per-run provenance is in the committed `results/raw/<run_id>.meta.json`.
   - For the paired tests, the selected points were re-run on Person A's machine (see
     Reproducibility).
@@ -43,7 +45,7 @@ Tables and the figure are in [`results/rq3/`](../results/rq3/).
 | Engine | Selected point | FPR test (tune) | Detection [95% CI] | SQLi | XSS | Within ±0.5pp of 1%? |
 |---|---|---|---|---|---|---|
 | open-appsec basic | confidence critical | 0.84% (0.77%) | **93.72%** [92.84, 94.58] | 88.67% | 98.78% | yes |
-| open-appsec advanced | confidence medium | 0.83% (0.73%) | 92.97% [92.00, 93.83] | 87.87% | 98.07% | yes |
+| open-appsec advanced | confidence medium | 0.79% (0.64%) | 92.97% [92.00, 93.83] | 87.87% | 98.07% | yes |
 | Coraza | PL1 / t5 | 0.93% (1.00%) | 89.63% [88.49, 90.67] | 81.53% | 97.73% | yes |
 | SafeLine | Strict | 0.12% (0.19%) | 87.87% [86.65, 88.99] | 83.20% | 92.53% | **no**, nearest feasible 0.19% |
 | ModSecurity | PL3 / t30 | 0.52% (0.76%) | 79.90% [78.43, 81.30] | 73.20% | 86.60% | yes |
@@ -190,16 +192,30 @@ ModSecurity and Coraza at the 6 grid points near 1% (`results/rq3/host_sensitivi
     baseline built from one (`docs/harness.md` › Gotchas). Those two runs were superseded by clean
     re-runs (0 fail-close verdicts).
   - All scored open-appsec runs from Phase 4 have 0 (`scripts/check_fail_close.py`).
-  - Person B's open-appsec runs are being checked with the same script. Runs whose raw log was
-    lost cannot be checked; the selected points are covered by the clean re-runs.
+  - Person B's 16 open-appsec logs: 6 contain fail-close final verdicts (1–46 each, mostly benign,
+    mostly in the first ~200 requests). Only 3 of them were the runs actually scored:
+    - advanced-medium seed 2: 24
+    - basic-medium seed 2: 46
+    - basic-critical seed 3: 1
+
+    The rest were aborted or already superseded. Those 3 were re-run on Person A's machine with
+    the guard. All three re-runs are clean: the guard caught and re-ran 3 windows. The effect on
+    the reported numbers was small:
+    - The selected points did not change, and detection is unchanged.
+    - advanced-medium mean test FPR went from 0.83% to 0.79%, and basic-critical from 0.84% to
+      0.835%.
+    - The basic-medium curve point went from 4.15% to 4.01% FPR.
+  - `settle_canary` (Person B's start-up gate) reduces warm-up fail-close but does not prevent it.
+    Person A's first step 4 runs used it and still had fail-close in window 0. The `run.py`
+    window guard is what keeps such responses out of the scores.
 - open-appsec's grid mixes machines: `high` is from Person A, `critical`/`medium` from Person B.
   The step 4 comparison above shows the selected points agree across machines within seed noise.
 
 ## Caveats
 
 - **SafeLine CE** runs on a 7-day trial. Person A's install expires around 2026-12-06. Person B's
-  Strict runs (2026-12-03/04) ran on Person B's own install; its trial state is to be confirmed.
-  Person A's step 4 re-run of Strict (2026-12-04) matched Person B's counts exactly.
+  Strict runs (2026-12-03/04) ran on Person B's own install, which had not expired (confirmed
+  by Person B). Person A's step 4 re-run of Strict (2026-12-04) matched Person B's counts exactly.
 - **Attacks are not split.** "Test-split detection" uses the same 3,000 attacks for every point.
   Only the benign side is held out, so the attack set never chooses the pre-registered points.
 - **Grid coarseness.** The pre-registered CRS thresholds are far apart around 1%. PL1 jumps from

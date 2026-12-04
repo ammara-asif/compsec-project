@@ -175,8 +175,10 @@ committed file. Commit `split.json` together with the freeze.
   inflated FPR. `run.py` now also re-runs any open-appsec window containing a fail-close
   response (`oa_fail_close_row`). The meta field `fail_close_windows` counts them.
   `scripts/check_fail_close.py` scans existing logs. All scored Phase 4 open-appsec runs have 0.
-- **Lost raw logs.** If a run's raw `.jsonl` is gone but its rows are in `metrics.csv`,
-  `score.py` carries those rows forward rather than dropping the run. Back up `results/raw/`.
+- **Raw logs on another machine.** If a run's raw `.jsonl` is not on this machine but its
+  rows are in `metrics.csv`, `score.py` carries those rows forward rather than dropping the
+  run. Raw logs are git-ignored, so each machine holds only its own runs. Back up
+  `results/raw/` on both.
 - **Numeric Host header.** Connecting to `127.0.0.1` makes CRS rule 920350 add 3 anomaly
   points to every request (threshold 3 blocks everything). See `docs/phase5_rq3.md` for the
   measured effect: the selected RQ3 points do not change.
