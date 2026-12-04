@@ -23,6 +23,11 @@ python scripts/report_rq1.py                       # -> results/rq1/ (baseline, 
 python scripts/why_blocked.py --engine modsec --set pl=3 --source csic2010-benign --n 30  # which CRS rules fired
 ```
 
+Phase 5 (RQ3): `phase5.py` runs the pre-registered grid (skipping points already complete);
+`report_rq3.py` picks each engine's point on the tune split and writes `results/rq3/`,
+including exact McNemar + Holm on paired per-request verdicts (needs the selected runs' raw
+logs on this machine); `host_sensitivity.py` is a diagnostic (no raw log, no `runs.csv` row).
+
 `phase4.py` sets every job's operating point explicitly (`--set`), because knob state persists
 between runs. `report_rq1.py` keeps the latest run per (engine, config, seed) and reports the
 mean over seeds, with counts and Wilson CIs from the seed-1 run. `why_blocked.py` is diagnostic
@@ -157,3 +162,21 @@ committed file. Commit `split.json` together with the freeze.
   are already complete, so a 403 without the marker is still a block. The detail field
   says `(body truncated)`. The verdict rule is unchanged. It happened on 2 of 3,339 blocks
   in the first re-run (`tests/test_send.py` covers it).
+- **Warm-up transients (Phase 5, 2026-12-03).** Right after a reset, open-appsec
+  fail-closes for about 2 s while its model loads, and SafeLine's detector gives unstable
+  verdicts for a few seconds. If a run captured that as its canary baseline, it aborted
+  mid-run (9 such aborts in the RQ3 sweep, all re-run). `wafctl` now uses `settle_canary`: the
+  canary pair must hold unchanged for 12 s before a run starts. It is a setup gate only.
+- **Fail-close blocks hidden from the canary (2026-12-04).** The canary compares verdicts
+  only. When open-appsec's attachment gets no verdict in time, it returns nginx's plain
+  `403 Forbidden` page (548 bytes), not open-appsec's block page. That is a "block" for the
+  canary attack too, so the window can pass while its requests were fail-closed. Two RQ3
+  re-runs had 16 and 31 such final verdicts in their first 50 requests, mostly benign, which
+  inflated FPR. `run.py` now also re-runs any open-appsec window containing a fail-close
+  response (`oa_fail_close_row`). The meta field `fail_close_windows` counts them.
+  `scripts/check_fail_close.py` scans existing logs. All scored Phase 4 open-appsec runs have 0.
+- **Lost raw logs.** If a run's raw `.jsonl` is gone but its rows are in `metrics.csv`,
+  `score.py` carries those rows forward rather than dropping the run. Back up `results/raw/`.
+- **Numeric Host header.** Connecting to `127.0.0.1` makes CRS rule 920350 add 3 anomaly
+  points to every request (threshold 3 blocks everything). See `docs/phase5_rq3.md` for the
+  measured effect: the selected RQ3 points do not change.

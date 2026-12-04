@@ -52,7 +52,8 @@ class TestReplay(unittest.TestCase):
     def test_clean_run(self):
         s = FakeSender()
         stats = run.replay(self.order, 1, "R", ("block", "allow"), self.write, sender=s, canary_every=4)
-        self.assertEqual(stats, {"n_sent": 11, "errors": 0, "canary_failures": 0, "windows_rerun": 0})
+        self.assertEqual(stats, {"n_sent": 11, "errors": 0, "canary_failures": 0, "windows_rerun": 0,
+                                 "fail_close_windows": 0})
         self.assertEqual(sum(r["id"].startswith("canary_") for r in self.rows), 2 * 3)   # 3 windows
         self.assertEqual({r["attempt"] for r in self.rows}, {1})
 
@@ -74,6 +75,30 @@ class TestReplay(unittest.TestCase):
             run.replay(self.order, 1, "R", ("block", "allow"), self.write, sender=s, canary_every=4,
                        await_fn=lambda: True)
 
+    def test_fail_close_response_reruns_window_even_if_canary_passes(self):
+        # first attempt of window 0: one request answered by nginx's plain 403 (open-appsec
+        # fail-close) while the canary pair still matches; the window must be re-run
+        nginx403 = "<html>\r\n<head><title>403 Forbidden</title></head>\r\n<body>\r\n<center><h1>403 Forbidden</h1></center>\r\n<hr><center>nginx</center>"
+        calls = {"n": 0}
+        base = FakeSender()
+
+        def sender(port, method, path, body=None, headers=None):
+            if path == "/p?r1":
+                calls["n"] += 1
+                if calls["n"] == 1:
+                    return Result("block", 403, 150.0, "403 from WAF", 548, nginx403)
+            return base(port, method, path, body, headers)
+        stats = run.replay(self.order, 1, "R", ("block", "allow"), self.write, sender=sender,
+                           canary_every=4, await_fn=lambda: True, invalid_fn=run.oa_fail_close_row)
+        self.assertEqual((stats["fail_close_windows"], stats["canary_failures"], stats["windows_rerun"]), (1, 0, 1))
+        final = {r["id"]: r for r in self.rows if r["attempt"] == 2 and r["window"] == 0}
+        self.assertEqual(final["r1"]["verdict"], "allow")       # the re-run attempt supersedes
+
+    def test_real_block_page_is_not_fail_close(self):
+        page = '<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">'
+        self.assertFalse(run.oa_fail_close_row({"verdict": "block", "snippet": page}))
+        self.assertFalse(run.oa_fail_close_row({"verdict": "allow", "snippet": ""}))
+
     def test_abort_if_engine_never_recovers(self):
         s = FakeSender(canary_script=[("allow", "allow")])
         with self.assertRaises(run.RunAborted):
@@ -89,6 +114,23 @@ class TestBaseline(unittest.TestCase):
     def test_strict_point_baseline_can_block_benign(self):
         s = FakeSender(canary_script=[("block", "block")] * 5)
         self.assertEqual(run.establish_baseline(1, s, sleep=lambda _: None), ("block", "block"))
+
+    def test_fail_close_never_forms_a_baseline(self):
+        # open-appsec warming up: benign canary answered by nginx's plain 403 (fail-close) three
+        # times; must not become the baseline. Afterwards real verdicts block/allow.
+        nginx403 = "<head><title>403 Forbidden</title></head><center>nginx</center>"
+        n = {"pairs": 0}
+
+        def sender(port, method, path, body=None, headers=None):
+            if (method, path) == CANARY_ATTACK:
+                n["pairs"] += 1
+                return Result("block", 403, 1.0, "403 from WAF", 274179, "<html><head><meta")
+            if n["pairs"] <= 3:
+                return Result("block", 403, 150.0, "403 from WAF", 548, nginx403)
+            return Result("allow", 200, 1.0, "backend reached")
+        got = run.establish_baseline(1, sender, sleep=lambda _: None, invalid=run.oa_fail_close_row)
+        self.assertEqual(got, ("block", "allow"))
+        self.assertGreaterEqual(n["pairs"], 6)
 
     def test_errors_never_form_a_baseline(self):
         s = FakeSender(canary_script=[("error", "allow")] * 50)

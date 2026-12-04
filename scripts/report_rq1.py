@@ -86,6 +86,7 @@ def agg_seeds(rows: list[dict]) -> dict:
     counts = {(r["tp"], r["fp"], r["tn"], r["fn"], r["errors"]) for r in rows}
     return {
         "n_seeds": len(rows), "seeds": ",".join(r["seed"] for r in rows),
+        "run_id": rep["run_id"],          # the representative (lowest-seed) run, for raw-log lookups
         "identical": len(counts) == 1,
         "tpr": mean_of("tpr"), "tpr_lo": fnum(rep["tpr_lo"]), "tpr_hi": fnum(rep["tpr_hi"]),
         "tpr_range": (min(tprs), max(tprs)) if tprs else None,

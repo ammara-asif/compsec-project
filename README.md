@@ -15,7 +15,8 @@ testbed/safeline/  SafeLine CE (separate compose project; official file + local 
 scripts/           wafctl.py (control), smoke_test.py, repeatability.py, wafbench_common.py
 scripts/           fetch_sources.py, build_traffic.py, validate_attacks.py (Phase 2 traffic)
 scripts/           run.py, score.py, metrics.py, integrity.py, make_split.py (Phase 3 harness);
-                   phase4.py, report_rq1.py, why_blocked.py (Phase 4 / RQ1)
+                   phase4.py, report_rq1.py, why_blocked.py (Phase 4 / RQ1);
+                   phase5.py, report_rq3.py, host_sensitivity.py (Phase 5 / RQ3)
 tests/             unit tests + sanity_traffic.jsonl
 data/              benign_handauthored.tsv + (once frozen) manifest.jsonl, hash, counts
 results/phase1/    repeatability + knob-effect checks
@@ -106,6 +107,18 @@ Results and discussion: [docs/phase4_rq1.md](docs/phase4_rq1.md).
 python scripts/phase4.py --pl-sweep --seeds 1 2 3 --keep-going   # 36 solo runs (~2.5-3 h), then score.py
 python scripts/report_rq1.py                                     # -> results/rq1/
 python scripts/why_blocked.py --engine modsec --set pl=3 --source csic2010-benign --n 30
+```
+
+## Phase 5 — RQ3 matched-FPR comparison
+
+Results and discussion: [docs/phase5_rq3.md](docs/phase5_rq3.md).
+
+```powershell
+python scripts/phase5.py --dry-run                 # the pre-registered grid + what is still to run
+python scripts/phase5.py --keep-going              # run it (skips points already complete), then score.py
+python scripts/report_rq3.py                       # -> results/rq3/ (matched-FPR table, curves, paired tests)
+python scripts/host_sensitivity.py                 # diagnostic: CRS with a hostname Host header
+python scripts/check_fail_close.py                 # scan open-appsec raw logs for fail-close verdicts
 ```
 
 **Rules:**

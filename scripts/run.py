@@ -108,16 +108,24 @@ def canary_pair(port: int, sender: Sender) -> tuple[Result, Result]:
     return sender(port, *CANARY_ATTACK), sender(port, *CANARY_BENIGN)
 
 
+def _not_ready(res: Result, invalid: Callable[[dict], bool] | None) -> bool:
+    """An error, or (if the engine has a known signature) a fail-close response: either way the
+    engine is not giving inspection verdicts yet."""
+    return res.verdict == "error" or bool(invalid and invalid({"verdict": res.verdict, "snippet": res.snippet}))
+
+
 def establish_baseline(port: int, sender: Sender, tries: int = 40, delay: float = 3.0,
-                       sleep: Callable[[float], None] = time.sleep) -> tuple[str, str]:
+                       sleep: Callable[[float], None] = time.sleep,
+                       invalid: Callable[[dict], bool] | None = None) -> tuple[str, str]:
     """The canary verdicts at this operating point: 3 consecutive identical, error-free pairs.
     (A fixed expectation would be wrong: at strict settings the benign canary is legitimately
-    blocked, at lenient ones the attack canary legitimately passes.)"""
+    blocked, at lenient ones the attack canary legitimately passes.) A pair containing a
+    fail-close response (`invalid`) never counts: a warm-up fail-close is not a baseline."""
     last, streak = None, 0
     for _ in range(tries):
         a, b = canary_pair(port, sender)
         cur = (a.verdict, b.verdict)
-        if "error" in cur:
+        if _not_ready(a, invalid) or _not_ready(b, invalid):
             streak, last = 0, None
             sleep(delay)
             continue
@@ -130,11 +138,13 @@ def establish_baseline(port: int, sender: Sender, tries: int = 40, delay: float 
 
 
 def await_baseline(port: int, baseline: tuple[str, str], sender: Sender, tries: int = 40,
-                   delay: float = 3.0, sleep: Callable[[float], None] = time.sleep) -> bool:
+                   delay: float = 3.0, sleep: Callable[[float], None] = time.sleep,
+                   invalid: Callable[[dict], bool] | None = None) -> bool:
     streak = 0
     for _ in range(tries):
         a, b = canary_pair(port, sender)
-        streak = streak + 1 if (a.verdict, b.verdict) == baseline else 0
+        good = (a.verdict, b.verdict) == baseline and not (_not_ready(a, invalid) or _not_ready(b, invalid))
+        streak = streak + 1 if good else 0
         if streak >= 3:
             return True
         sleep(delay if streak == 0 else 0.3)
@@ -142,6 +152,17 @@ def await_baseline(port: int, baseline: tuple[str, str], sender: Sender, tries: 
 
 
 # ---------------------------------------------------------------- replay core
+def oa_fail_close_row(row: dict) -> bool:
+    """open-appsec fail-close signature: a 403 that is nginx's plain error page, not open-appsec's
+    own block page. The nginx attachment returns it when it gets no verdict from the agent in
+    time (fail-close), e.g. while the model is still loading. It is not an inspection decision.
+    Never seen in the Phase 4 runs; seen in the first 50 requests of two re-runs on 2026-12-04."""
+    s = row.get("snippet") or ""
+    return row.get("verdict") == "block" and "<title>403 Forbidden</title>" in s and "<center>nginx</center>" in s
+
+
+# Engines whose fail-close responses are recognisable (others: none known, so no extra check).
+FAIL_CLOSE_CHECK: dict[str, Callable[[dict], bool]] = {"openappsec": oa_fail_close_row}
 def _row(run_id: str, seq: int, rid: str, window: int, attempt: int, res: Result) -> dict:
     return {"run_id": run_id, "seq": seq, "id": rid, "window": window, "attempt": attempt,
             "verdict": res.verdict, "status": res.status, "latency_ms": round(res.latency_ms, 2),
@@ -152,13 +173,19 @@ def _row(run_id: str, seq: int, rid: str, window: int, attempt: int, res: Result
 def replay(order: list[Request], port: int, run_id: str, baseline: tuple[str, str],
            write: Callable[[list[dict]], None], sender: Sender = send, canary_every: int = 50,
            max_attempts: int = MAX_ATTEMPTS, await_fn: Callable[[], bool] | None = None,
-           progress: Callable[[int, int], None] | None = None) -> dict:
+           progress: Callable[[int, int], None] | None = None,
+           invalid_fn: Callable[[dict], bool] | None = None) -> dict:
     """Send every record; returns stats. `write` receives each window's rows (incl. canaries
-    and superseded attempts). Raises RunAborted if a window still fails after max_attempts."""
+    and superseded attempts). Raises RunAborted if a window still fails after max_attempts.
+
+    A window fails if the canary pair differs from the baseline, OR if `invalid_fn` flags any
+    row of the window (incl. canaries). The canary compares verdicts only, so it cannot tell an
+    engine's real block from a fail-close block (open-appsec: inspection not ready, nginx's
+    plain 403); `invalid_fn` catches those, and the window is re-run like a canary failure."""
     if await_fn is None:
-        await_fn = lambda: await_baseline(port, baseline, sender)  # noqa: E731
+        await_fn = lambda: await_baseline(port, baseline, sender, invalid=invalid_fn)  # noqa: E731
     seq = 0
-    stats = {"n_sent": 0, "errors": 0, "canary_failures": 0, "windows_rerun": 0}
+    stats = {"n_sent": 0, "errors": 0, "canary_failures": 0, "windows_rerun": 0, "fail_close_windows": 0}
     windows = [order[i:i + canary_every] for i in range(0, len(order), canary_every)]
     for w, window in enumerate(windows):
         for attempt in range(1, max_attempts + 1):
@@ -172,19 +199,22 @@ def replay(order: list[Request], port: int, run_id: str, baseline: tuple[str, st
                 seq += 1
                 rows.append(_row(run_id, seq, cid, w, attempt, res))
             write(rows)
-            ok = (a.verdict, b.verdict) == baseline
-            if ok:
+            canary_ok = (a.verdict, b.verdict) == baseline
+            n_invalid = sum(invalid_fn(x) for x in rows) if invalid_fn else 0
+            if canary_ok and not n_invalid:
                 stats["n_sent"] += len(window)
                 stats["errors"] += sum(x["verdict"] == "error" for x in rows[:-2])
                 break
-            stats["canary_failures"] += 1
+            if canary_ok:
+                stats["fail_close_windows"] += 1
+                why = f"{n_invalid} fail-close response(s) in window"
+            else:
+                stats["canary_failures"] += 1
+                why = f"canary {a.verdict}/{b.verdict} != baseline {baseline[0]}/{baseline[1]}"
             if attempt == max_attempts:
-                raise RunAborted(f"window {w}: canary still differs from baseline after "
-                                 f"{max_attempts} attempts (got {a.verdict}/{b.verdict}, "
-                                 f"baseline {baseline[0]}/{baseline[1]})")
+                raise RunAborted(f"window {w}: still failing after {max_attempts} attempts ({why})")
             stats["windows_rerun"] += 1
-            print(f"  window {w}: canary {a.verdict}/{b.verdict} != baseline "
-                  f"{baseline[0]}/{baseline[1]} -> flagged, waiting, re-running (attempt {attempt + 1})")
+            print(f"  window {w}: {why} -> flagged, waiting, re-running (attempt {attempt + 1})")
             if not await_fn():
                 raise RunAborted(f"window {w}: engine did not return to its canary baseline")
         if progress:
@@ -329,12 +359,13 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  {done}/{total} windows  ({time.perf_counter() - t0:.0f}s)", flush=True)
 
         try:
-            baseline = establish_baseline(port, send)
+            baseline = establish_baseline(port, send, invalid=FAIL_CLOSE_CHECK.get(a.engine))
             meta["canary_baseline"] = {"attack": baseline[0], "benign": baseline[1]}
             print(f"run {run_id}: {len(order)} requests, canary baseline attack={baseline[0]} "
                   f"benign={baseline[1]}")
             stats = replay(order, port, run_id, baseline, write, canary_every=a.canary_every,
-                           progress=progress)
+                           progress=progress,
+                           invalid_fn=FAIL_CLOSE_CHECK.get(a.engine))
             status = "complete"
         except RunAborted as e:
             err = str(e)
