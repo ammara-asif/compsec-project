@@ -116,11 +116,35 @@ It uses no new measurement runs:
 
 - **Pattern:** Coraza misses list entries that contain no `/` whenever the value has an earlier
   colon preceded by two or more characters. Entries with a `/` still match.
-- **Root cause:** not established. It could be in Coraza's transformation chain
-  (`t:utf8toUnicode,t:urlDecodeUni,t:normalizePathWin`) or in its multi-pattern matcher.
-- **Security note:** this is a potential **false negative in Coraza**. Prefixing a value with a
-  short `word:` stops 930120 from flagging sensitive filenames such as `.htpasswd` or
-  `debug.log`.
+- **Independent reproduction:** plain `curl` with a hostname `Host` header (so only 930120 can
+  push the score to 5) gives ModSecurity 403/403 and Coraza 403/**200** for `config.yaml` /
+  `Note: config.yaml`. Coraza v3.8.1 is the latest release (checked 2026-12-05).
+- **Root cause (from the Coraza v3.8.1 source, `internal/transformations/normalise_path_win.go`):**
+  - `t:normalizePathWin` calls `stripWindowsADS` (lines 41-64). That function deliberately
+    imitates how Windows resolves NTFS Alternate Data Streams (`file.txt:stream` opens
+    `file.txt`), to stop a known WAF bypass.
+  - It cuts the last path segment at its first `:`. When the value has no `/`, the whole value
+    counts as that segment.
+  - A leading single letter plus colon is kept as a drive letter.
+  - So `Note: config.yaml` becomes `Note`, and `@pmFromFile` never sees `config.yaml`. The other
+    cases follow the same way:
+    - `x: config.yaml` is treated as a drive letter, so nothing is cut.
+    - `Note: etc/passwd` has a `/`, and only the last segment, `passwd`, is checked for a colon.
+    - `see config.yaml Note:` is cut after the filename.
+  - The pattern matcher and the other two transformations behave normally.
+  - ModSecurity's `normalizePathWin` does no Alternate Data Stream stripping.
+- **Reading:** this is a security hardening applied too broadly, not a typo-level bug. The
+  stripping makes sense for file paths. CRS, however, applies `t:normalizePathWin` to every
+  argument value, including free text, where a colon is ordinary punctuation and cutting there
+  hides the rest of the value from the rule.
+- **Rules affected in CRS 4.25.2:** 930120, 930121, 930130, 930140.
+- **Security note:** this is a **false negative in Coraza**. Prefixing a value with a short
+  `word:` stops 930120 from flagging sensitive filenames such as `.htpasswd` or `debug.log`.
+  - **Practical exploitability is unclear and probably limited.** Typical file-read payloads
+    contain `/` (`../../.htpasswd`), and those are still caught.
+  - The truncation hides a filename only when it sits after a colon in a slash-free value, or
+    after a colon in the last path segment.
+  - Whether a real application would open such a value as the target file has not been tested.
   - Our corpus is SQLi/XSS only, so it affected one benign request and no measured attack.
   - Per the plan's ethics section, it should be **disclosed privately to the Coraza
     maintainers** before the paper is public. That is the team's decision; nothing has been
