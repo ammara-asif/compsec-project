@@ -100,7 +100,7 @@ Main observations:
 | NAXSI t32 | 1,188 | 34 | 71 | 1,293 |
 
 The pooled 1% target is decided mostly by the 194-request hand-authored "trigger-ish" set. At
-three of the four engines that hit the band, it holds 85–91% of the false positives. That set is
+three of the four engines that hit the band, it holds 85–94% of the false positives. That set is
 small (wide CIs) and deliberately adversarial for benign traffic, so a different benign mix would
 move every engine's operating point. This is a limitation of a single pooled target, and a point
 in the RQ1 reconciliation argument: the benign set decides the number.
@@ -204,7 +204,7 @@ Main observations:
   - "Worst source" gives the same result as hand-authored only. That set is the worst source for
     every engine that can be made feasible.
 - **The pre-registered 1% result sits between these two regimes.**
-  - The 194 hand-authored requests are 4.6% of benign test traffic, yet hold 85–91% of the false
+  - The 194 hand-authored requests are 4.6% of benign test traffic, yet hold 85–94% of the false
     positives at three of the four in-band engines.
   - "open-appsec wins at 1%" therefore means it is best when such requests are about 5% of
     benign traffic.
